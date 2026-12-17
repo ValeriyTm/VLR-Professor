@@ -1,0 +1,39 @@
+schema: spec-driven
+
+# Project context (optional)
+# Add only constraints that should guide OpenSpec artifacts and workflows.
+# Include constraints an agent cannot infer by reading the code.
+context: |
+  Приложение VLR Professor — десктопное (Electron + React + TS) для Windows 10 Pro x64.
+  Единственный источник требований: docs/requirements.md — все артефакты
+  (proposal, specs, tasks) должны ему соответствовать.
+  Язык UI и артефактов — русский. Стек: Electron Forge + Vite, React, Tailwind,
+  shadcn/ui, sonner, better-sqlite3 + Drizzle, Zod, read/write-excel-file,
+  Vitest + Playwright. Пароли — scrypt (node:crypto). БД — SQLite в %APPDATA%.
+  Разработка по agentic TDD: тесты пишутся первыми (Vitest для логики,
+  Playwright точечно), UI-компоненты не покрываются тестами.
+  UI: чёрный фон, белый текст, акценты пурпурный и бирюзовый, логотип logo.png.
+
+# Per-artifact rules (optional)
+# Add custom rules for specific artifacts.
+rules:
+  proposal:
+    - Формулировать на русском языке
+    - Явно указывать out of scope (например, автообновления, macOS/Linux)
+  specs:
+    - Каждое требование — проверяемое (Given/When/Then или чёткий критерий)
+    - Нумерация и структура по формату OpenSpec delta specs
+  tasks:
+    - Группировать по capability, каждая задача — один проверяемый результат
+    - Отдельно помечать задачи для test-субагента (Vitest) и code-субагента
+
+# Per-operation guidance (optional)
+operations:
+  apply:
+    guidance:
+      - Реализация ведётся по agentic TDD: сначала тест, потом код, потом ревью
+      - Субагенты: test (Vitest), code (реализация), review (проверка)
+  archive:
+    guidance:
+      - Перед архивацией убедиться, что все задачи tasks.md выполнены
+      - Кратко резюмировать итог изменений при архивации
