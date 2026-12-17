@@ -36,7 +36,7 @@ export default function App() {
           <h1 className="text-4xl font-bold tracking-wide">VLR Professor</h1>
           <div className="flex flex-col gap-4">
             <Button
-              variant="primary"
+              variant="default"
               className="w-64 text-lg"
               onClick={() => setScreen('student')}
             >

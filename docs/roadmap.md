@@ -27,7 +27,7 @@
 
 ## Статус
 
-- [ ] scaffold — не начат
+- [x] scaffold — реализован, ожидает archive
 - [ ] data-layer — не начат
 - [ ] question-bank — не начат
 - [ ] students — не начат
