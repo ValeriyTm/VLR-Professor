@@ -17,10 +17,12 @@ type Screen =
   | 'teacher';
 
 const SPLASH_MS = 1500;
+const FADE_MS = 400;
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [student, setStudent] = useState<StudentRecord | null>(null);
+  const [logoVisible, setLogoVisible] = useState(false);
 
   useEffect(() => {
     window.api
@@ -31,8 +33,14 @@ export default function App() {
 
   useEffect(() => {
     if (screen !== 'splash') return;
-    const t = setTimeout(() => setScreen('menu'), SPLASH_MS);
-    return () => clearTimeout(t);
+    const raf = requestAnimationFrame(() => setLogoVisible(true));
+    const fadeOut = setTimeout(() => setLogoVisible(false), SPLASH_MS);
+    const done = setTimeout(() => setScreen('menu'), SPLASH_MS + FADE_MS);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(fadeOut);
+      clearTimeout(done);
+    };
   }, [screen]);
 
   return (
@@ -42,7 +50,7 @@ export default function App() {
           <img
             src={logo}
             alt="VLR Professor"
-            className="max-h-[60vh] max-w-[80vw]"
+            className={`max-h-[60vh] max-w-[80vw] transition-opacity duration-500 ${logoVisible ? 'opacity-100' : 'opacity-0'}`}
           />
         </div>
       )}
