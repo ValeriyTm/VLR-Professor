@@ -63,17 +63,31 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
         </span>
       </div>
 
-      <div className="rounded-md border border-border">
+      <div className="max-h-[70vh] overflow-auto rounded-md border border-border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-64">Глава</TableHead>
-              <TableHead>Вопрос</TableHead>
-              <TableHead>A</TableHead>
-              <TableHead>B</TableHead>
-              <TableHead>C</TableHead>
-              <TableHead>D</TableHead>
-              <TableHead className="w-16">Ответ</TableHead>
+              <TableHead className="sticky top-0 w-48 bg-background">
+                Глава
+              </TableHead>
+              <TableHead className="sticky top-0 min-w-72 bg-background">
+                Вопрос
+              </TableHead>
+              <TableHead className="sticky top-0 w-40 bg-background">
+                A
+              </TableHead>
+              <TableHead className="sticky top-0 w-40 bg-background">
+                B
+              </TableHead>
+              <TableHead className="sticky top-0 w-40 bg-background">
+                C
+              </TableHead>
+              <TableHead className="sticky top-0 w-40 bg-background">
+                D
+              </TableHead>
+              <TableHead className="sticky top-0 w-16 bg-background">
+                Ответ
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -100,13 +114,25 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
             {!loading &&
               questions.map((q) => (
                 <TableRow key={q.id}>
-                  <TableCell className="align-top">{q.chapter}</TableCell>
-                  <TableCell className="align-top">{q.text}</TableCell>
-                  <TableCell className="align-top">{q.optionA}</TableCell>
-                  <TableCell className="align-top">{q.optionB}</TableCell>
-                  <TableCell className="align-top">{q.optionC}</TableCell>
-                  <TableCell className="align-top">{q.optionD}</TableCell>
-                  <TableCell className="align-top font-semibold">
+                  <TableCell className="w-48 align-top break-words">
+                    {q.chapter}
+                  </TableCell>
+                  <TableCell className="min-w-72 align-top break-words">
+                    {q.text}
+                  </TableCell>
+                  <TableCell className="w-40 align-top break-words">
+                    {q.optionA}
+                  </TableCell>
+                  <TableCell className="w-40 align-top break-words">
+                    {q.optionB}
+                  </TableCell>
+                  <TableCell className="w-40 align-top break-words">
+                    {q.optionC}
+                  </TableCell>
+                  <TableCell className="w-40 align-top break-words">
+                    {q.optionD}
+                  </TableCell>
+                  <TableCell className="w-16 align-top font-semibold">
                     {ANSWER_LETTERS[q.correctAnswer - 1] ?? q.correctAnswer}
                   </TableCell>
                 </TableRow>

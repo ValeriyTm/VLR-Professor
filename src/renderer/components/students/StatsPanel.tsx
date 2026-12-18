@@ -24,8 +24,8 @@ const ALL = '__all__';
 const STATUS_TEXT: Record<ExamResultRecord['status'], string> = {
   passed: 'Сдан',
   failed: 'Не сдан',
-  left: 'покинул',
-  cheated: 'списывал',
+  left: 'Покинул',
+  cheated: 'Списывал',
 };
 
 function formatDate(iso: string) {
