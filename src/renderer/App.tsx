@@ -4,13 +4,23 @@ import logo from '../../logo.png';
 import { Button } from './components/ui/button';
 import TeacherLogin from './screens/TeacherLogin';
 import TeacherShell from './screens/TeacherShell';
+import StudentLogin from './screens/StudentLogin';
+import StudentShell from './screens/StudentShell';
+import type { StudentRecord } from '../shared/types';
 
-type Screen = 'splash' | 'menu' | 'student' | 'teacherLogin' | 'teacher';
+type Screen =
+  | 'splash'
+  | 'menu'
+  | 'studentLogin'
+  | 'student'
+  | 'teacherLogin'
+  | 'teacher';
 
 const SPLASH_MS = 1500;
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('splash');
+  const [student, setStudent] = useState<StudentRecord | null>(null);
 
   useEffect(() => {
     window.api
@@ -44,7 +54,7 @@ export default function App() {
             <Button
               variant="default"
               className="w-64 text-lg"
-              onClick={() => setScreen('student')}
+              onClick={() => setScreen('studentLogin')}
             >
               Студент
             </Button>
@@ -59,8 +69,23 @@ export default function App() {
         </div>
       )}
 
-      {screen === 'student' && (
-        <Placeholder title="Студент" onBack={() => setScreen('menu')} />
+      {screen === 'studentLogin' && (
+        <StudentLogin
+          onLogin={(s) => {
+            setStudent(s);
+            setScreen('student');
+          }}
+          onBack={() => setScreen('menu')}
+        />
+      )}
+      {screen === 'student' && student && (
+        <StudentShell
+          student={student}
+          onLogout={() => {
+            setStudent(null);
+            setScreen('menu');
+          }}
+        />
       )}
       {screen === 'teacherLogin' && (
         <TeacherLogin
@@ -73,18 +98,6 @@ export default function App() {
       )}
 
       <Toaster theme="dark" />
-    </div>
-  );
-}
-
-function Placeholder({ title, onBack }: { title: string; onBack: () => void }) {
-  return (
-    <div className="flex h-screen w-full flex-col items-center justify-center gap-6">
-      <h2 className="text-3xl font-semibold">{title}</h2>
-      <p className="text-muted-foreground">Раздел в разработке</p>
-      <Button variant="ghost" onClick={onBack}>
-        ← В главное меню
-      </Button>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import started from 'electron-squirrel-startup';
 import { loadEnvFile } from './env';
 import { registerIpcHandlers } from './ipc';
 import { createDb } from './db/repo';
+import { SessionStore } from './exam/sessions';
 
 if (started) {
   app.quit();
@@ -11,6 +12,7 @@ if (started) {
 
 const env = loadEnvFile(path.join(app.getAppPath(), '.env'));
 const db = createDb(path.join(app.getPath('userData'), 'vlr-professor.db'));
+const examStore = new SessionStore(db);
 
 const createWindow = () => {
   const mainWindow = new BrowserWindow({
@@ -33,6 +35,17 @@ const createWindow = () => {
   if (!app.isPackaged) {
     mainWindow.webContents.openDevTools();
   }
+
+  mainWindow.on('close', (e) => {
+    if (!examStore.hasActiveExam()) return;
+    e.preventDefault();
+    mainWindow.webContents.send('exam:antiCheatEvent');
+  });
+  mainWindow.on('minimize', () => {
+    if (examStore.hasActiveExam()) {
+      mainWindow.webContents.send('exam:antiCheatEvent');
+    }
+  });
 };
 
 const XLSX_FILTERS = [{ name: 'Excel', extensions: ['xlsx'] }];
@@ -41,6 +54,7 @@ app.whenReady().then(() => {
   registerIpcHandlers(ipcMain, {
     db,
     env,
+    examStore,
     files: {
       pickXlsx: async () => {
         const r = await dialog.showOpenDialog({

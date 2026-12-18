@@ -1,0 +1,273 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Button } from '@/renderer/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/renderer/components/ui/dialog';
+import { cn } from '@/renderer/lib/utils';
+import type { ExamSessionInfo, OptionKey, SessionResult } from '@/shared/types';
+
+function formatTime(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export default function TestScreen({
+  session,
+  mode,
+  studentName,
+  onFinished,
+  onExitLeft,
+}: {
+  session: ExamSessionInfo;
+  mode: 'exam' | 'practice';
+  studentName: string;
+  onFinished: (result: SessionResult) => void;
+  onExitLeft: () => void;
+}) {
+  const isExam = mode === 'exam';
+  const questions = session.questions;
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<number, OptionKey>>({});
+  const [timeLeft, setTimeLeft] = useState(
+    () => (session.timeLimitMin ?? 0) * 60,
+  );
+  const [exitOpen, setExitOpen] = useState(false);
+  const [warnCount, setWarnCount] = useState(0);
+  const [warnOpen, setWarnOpen] = useState(false);
+  const finishedRef = useRef(false);
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+
+  const finish = useCallback(
+    async (
+      reason: 'completed' | 'left' | 'cheated',
+      result?: SessionResult,
+    ) => {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
+      try {
+        const res =
+          result ??
+          (await window.api.exam.finish({
+            sessionId: session.sessionId,
+            answers,
+            reason,
+          }));
+        onFinished(res);
+      } catch {
+        toast.error('Не удалось завершить тест');
+        finishedRef.current = false;
+      }
+    },
+    [answers, onFinished, session.sessionId],
+  );
+
+  // таймер (только экзамен)
+  useEffect(() => {
+    if (!isExam) return;
+    const t = setInterval(() => {
+      setTimeLeft((v) => {
+        if (v <= 1) {
+          clearInterval(t);
+          void finish('completed');
+          return 0;
+        }
+        return v - 1;
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [isExam, finish]);
+
+  // полноэкранный режим (только экзамен)
+  useEffect(() => {
+    if (!isExam) return;
+    void document.documentElement.requestFullscreen?.().catch(() => {});
+    return () => {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen?.().catch(() => {});
+      }
+    };
+  }, [isExam]);
+
+  // антисписывание (только экзамен)
+  useEffect(() => {
+    if (!isExam) return;
+    let last = 0;
+    const report = async () => {
+      const now = Date.now();
+      if (now - last < 500) return;
+      last = now;
+      try {
+        const res = await window.api.exam.reportViolation({
+          sessionId: session.sessionId,
+          answers: answersRef.current,
+        });
+        if (res.finished) {
+          void finish('cheated', res.finished);
+        } else {
+          setWarnCount(res.violations);
+          setWarnOpen(true);
+        }
+      } catch {
+        // сессия уже завершена — игнорируем
+      }
+    };
+    const onBlur = () => report();
+    const onVis = () => {
+      if (document.hidden) void report();
+    };
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVis);
+    const off = window.api.exam.onAntiCheatEvent(() => void report());
+    return () => {
+      window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVis);
+      off();
+    };
+  }, [isExam, session.sessionId, finish]);
+
+  const current = questions[index];
+  const isLast = index === questions.length - 1;
+  const currentAnswer = answers[current?.id];
+
+  const selectOption = (key: OptionKey) => {
+    setAnswers((a) => ({ ...a, [current.id]: key }));
+  };
+
+  const next = () => {
+    if (!currentAnswer) return;
+    if (isLast) {
+      void finish('completed');
+    } else {
+      setIndex((i) => i + 1);
+    }
+  };
+
+  const confirmExit = async () => {
+    setExitOpen(false);
+    try {
+      const res = await window.api.exam.finish({
+        sessionId: session.sessionId,
+        answers,
+        reason: 'left',
+      });
+      // для 'left' результат не показываем — возвращаемся в ЛК
+      void res;
+    } catch {
+      toast.error('Не удалось завершить попытку');
+    }
+    onExitLeft();
+  };
+
+  if (!current) return null;
+
+  return (
+    <div className="flex h-screen w-full flex-col">
+      <header className="flex items-center justify-between border-b border-border px-6 py-3">
+        <div className="flex items-center gap-4">
+          {isExam && (
+            <span
+              className={cn(
+                'font-mono text-xl font-bold',
+                timeLeft <= 60 && 'text-destructive',
+              )}
+            >
+              {formatTime(timeLeft)}
+            </span>
+          )}
+          <span className="text-sm text-muted-foreground">{studentName}</span>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => setExitOpen(true)}>
+          Выйти из {isExam ? 'экзамена' : 'теста'}
+        </Button>
+      </header>
+
+      <div className="flex flex-1 flex-col items-center gap-6 overflow-auto px-6 py-8">
+        <div className="flex gap-2">
+          {questions.map((q, i) => (
+            <span
+              key={q.id}
+              className={cn(
+                'flex h-8 w-8 items-center justify-center rounded border text-sm',
+                i === index && 'border-primary bg-primary/20 font-bold',
+                i < index && 'border-border text-muted-foreground',
+                i > index && 'border-border/50 text-muted-foreground/50',
+              )}
+            >
+              {i + 1}
+            </span>
+          ))}
+        </div>
+
+        <p className="max-w-2xl text-center text-lg">
+          {index + 1}. {current.text}
+        </p>
+
+        <div className="flex w-full max-w-2xl flex-col gap-2">
+          {current.options.map((o) => (
+            <button
+              key={o.key}
+              onClick={() => selectOption(o.key)}
+              className={cn(
+                'rounded-md border px-4 py-3 text-left transition-colors',
+                currentAnswer === o.key
+                  ? 'border-primary bg-primary/20'
+                  : 'border-border hover:border-primary/60',
+              )}
+            >
+              <span className="mr-2 font-semibold">{o.key}.</span>
+              {o.text}
+            </button>
+          ))}
+        </div>
+
+        <Button onClick={next} disabled={!currentAnswer} className="mt-4">
+          {isLast ? 'Завершить' : 'Далее'}
+        </Button>
+      </div>
+
+      <Dialog open={exitOpen} onOpenChange={setExitOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Выйти из {isExam ? 'экзамена' : 'теста'}?</DialogTitle>
+            <DialogDescription>
+              {isExam
+                ? 'Попытка будет записана со статусом «покинул».'
+                : 'Текущий прогресс будет потерян.'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setExitOpen(false)}>
+              Остаться
+            </Button>
+            <Button variant="destructive" onClick={confirmExit}>
+              Выйти
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={warnOpen} onOpenChange={setWarnOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Нарушение правил экзамена</DialogTitle>
+            <DialogDescription>
+              Зафиксирована попытка ухода с экзамена ({warnCount}/3). При
+              третьем нарушении экзамен будет завершён со статусом «списывал».
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => setWarnOpen(false)}>Понятно</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

@@ -189,6 +189,8 @@ export interface AppApi {
       sessionId: string;
       answers?: Record<number, OptionKey>;
     }): Promise<ViolationReport>;
+    discard(sessionId: string): Promise<void>;
+    onAntiCheatEvent(cb: () => void): () => void;
   };
 }
 

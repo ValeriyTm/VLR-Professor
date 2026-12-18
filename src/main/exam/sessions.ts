@@ -89,6 +89,17 @@ export class SessionStore {
     return this.finishInternal(sessionId, answers, reason);
   }
 
+  discard(sessionId: string): void {
+    this.sessions.delete(sessionId);
+  }
+
+  hasActiveExam(): boolean {
+    for (const s of this.sessions.values()) {
+      if (s.mode === 'exam') return true;
+    }
+    return false;
+  }
+
   private finishInternal(
     sessionId: string,
     answers: Record<number, OptionKey>,

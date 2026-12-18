@@ -43,6 +43,7 @@ export interface IpcDeps {
   db: Db;
   env: { TEACHER_PASSWORD?: string; MASTER_PASSWORD?: string };
   files?: FileDialogs;
+  examStore?: SessionStore;
 }
 
 const studentPasswordSchema = z.object({
@@ -76,9 +77,13 @@ const examViolationSchema = z.object({
   answers: z.record(z.string(), optionKeySchema).optional(),
 });
 
+const examSessionIdSchema = z.object({
+  sessionId: z.string().min(1),
+});
+
 export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   const { db, env } = deps;
-  const examStore = new SessionStore(db);
+  const examStore = deps.examStore ?? new SessionStore(db);
 
   ipc.handle('ping', () => 'pong');
 
@@ -223,5 +228,9 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
       Object.entries(answers ?? {}).map(([k, v]) => [Number(k), v]),
     );
     return examStore.reportViolation(sessionId, numericAnswers);
+  });
+  ipc.handle('exam:discard', (_e, payload: unknown) => {
+    const { sessionId } = examSessionIdSchema.parse(payload);
+    examStore.discard(sessionId);
   });
 }

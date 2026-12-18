@@ -186,4 +186,29 @@ describe('SessionStore', () => {
   it('reportViolation на неизвестной сессии → ошибка', () => {
     expect(() => store.reportViolation('nope')).toThrow();
   });
+
+  it('discard удаляет сессию без записи в БД', () => {
+    seed(5, 10);
+    const s = store.createExam(studentId);
+    store.discard(s.sessionId);
+    expect(listAllExamResults(db)).toHaveLength(0);
+    expect(() => store.finish(s.sessionId, {}, 'completed')).toThrow();
+    expect(() => store.reportViolation(s.sessionId)).toThrow();
+  });
+
+  it('discard на неизвестной сессии — без ошибки', () => {
+    expect(() => store.discard('nope')).not.toThrow();
+  });
+
+  it('hasActiveExam: true только при живой exam-сессии', () => {
+    seed(10, 6);
+    expect(store.hasActiveExam()).toBe(false);
+    const p = store.createPractice('Г1');
+    expect(store.hasActiveExam()).toBe(false);
+    store.discard(p.sessionId);
+    const e = store.createExam(studentId);
+    expect(store.hasActiveExam()).toBe(true);
+    store.finish(e.sessionId, {}, 'completed');
+    expect(store.hasActiveExam()).toBe(false);
+  });
 });

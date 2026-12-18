@@ -72,6 +72,12 @@ const api: AppApi = {
     finish: (input) => ipcRenderer.invoke('exam:finish', input),
     reportViolation: (input) =>
       ipcRenderer.invoke('exam:reportViolation', input),
+    discard: (sessionId) => ipcRenderer.invoke('exam:discard', { sessionId }),
+    onAntiCheatEvent: (cb) => {
+      const listener = () => cb();
+      ipcRenderer.on('exam:antiCheatEvent', listener);
+      return () => ipcRenderer.removeListener('exam:antiCheatEvent', listener);
+    },
   },
 };
 

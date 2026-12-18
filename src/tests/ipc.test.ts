@@ -77,6 +77,7 @@ describe('registerIpcHandlers', () => {
       'exam:createPractice',
       'exam:finish',
       'exam:reportViolation',
+      'exam:discard',
     ]) {
       expect(handlers.has(ch), `missing channel ${ch}`).toBe(true);
     }
@@ -359,6 +360,47 @@ describe('registerIpcHandlers', () => {
     // невалидный payload → ошибка zod
     await expect(
       Promise.resolve().then(() => createP(null, { chapter: '' })),
+    ).rejects.toThrow();
+  });
+
+  it('exam:discard удаляет сессию без записи', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { replaceAllQuestions, addStudents, listStudents } =
+      await import('../main/db/repo');
+    const { listAllExamResults } = await import('../main/db/repo');
+    replaceAllQuestions(
+      db,
+      Array.from({ length: 10 }, (_, i) => ({
+        chapter: 'Г1',
+        text: `Q${i}`,
+        optionA: 'a',
+        optionB: 'b',
+        optionC: 'c',
+        optionD: 'd',
+        correctAnswer: 1,
+      })),
+    );
+    addStudents(db, [
+      { groupName: 'G', surname: 'S', name: 'N', patronymic: 'P' },
+    ]);
+    const studentId = listStudents(db)[0].id;
+    const create = handlers.get('exam:create')!;
+    const session = (await Promise.resolve(create(null, { studentId }))) as {
+      sessionId: string;
+    };
+    const discard = handlers.get('exam:discard')!;
+    await Promise.resolve(discard(null, { sessionId: session.sessionId }));
+    expect(listAllExamResults(db)).toHaveLength(0);
+    const finish = handlers.get('exam:finish')!;
+    await expect(
+      Promise.resolve().then(() =>
+        finish(null, {
+          sessionId: session.sessionId,
+          answers: {},
+          reason: 'completed',
+        }),
+      ),
     ).rejects.toThrow();
   });
 });
