@@ -15,6 +15,10 @@ context: |
   UI: чёрный фон, белый текст, акценты пурпурный и бирюзовый, логотип logo.png.
   Декомпозиция на changes зафиксирована в docs/roadmap.md — каждый change
   реализуется отдельно, строго в порядке roadmap, scope не расширять.
+  UI-правила: в разметке только семантические токены из docs/design-system.md
+  (никаких hex/raw-палитр/inline-стилей для цветов), декомпозиция —
+  ui-примитивы shadcn в components/ui, доменные компоненты в components,
+  экраны в screens.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.

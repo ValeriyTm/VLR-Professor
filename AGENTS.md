@@ -48,3 +48,5 @@
   рабочие дельты — в `openspec/changes/<slug>/specs/`
 - Коммит после каждого archive и на контрольных точках
 - Не коммитить `.env`, `node_modules`, `dist`, `*.db`
+- UI: только токены из `docs/design-system.md` (без hex/raw-палитр);
+  декомпозиция — `components/ui` (shadcn), `components/`, `screens/`
