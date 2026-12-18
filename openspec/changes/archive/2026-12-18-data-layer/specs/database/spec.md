@@ -10,7 +10,8 @@
 
 ### Requirement: Файл базы данных
 Приложение SHALL хранить данные в SQLite-файле `vlr-professor.db`
-в каталоге `%APPDATA%/VlrProfessor/` на Windows. Файл и каталог
+в каталоге `%APPDATA%/VLR Professor/` на Windows (каталог выводится
+из productName приложения). Файл и каталог
 SHALL создаваться автоматически при первом запуске.
 
 #### Scenario: Первый запуск
