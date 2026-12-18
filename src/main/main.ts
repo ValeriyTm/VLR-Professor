@@ -1,7 +1,7 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
-import { loadEnvFile } from './env';
+import { envFilePath, loadEnvFile } from './env';
 import { registerIpcHandlers } from './ipc';
 import { createDb } from './db/repo';
 import { SessionStore } from './exam/sessions';
@@ -10,7 +10,13 @@ if (started) {
   app.quit();
 }
 
-const env = loadEnvFile(path.join(app.getAppPath(), '.env'));
+const env = loadEnvFile(
+  envFilePath({
+    isPackaged: app.isPackaged,
+    appPath: app.getAppPath(),
+    userDataPath: app.getPath('userData'),
+  }),
+);
 const db = createDb(path.join(app.getPath('userData'), 'vlr-professor.db'));
 const examStore = new SessionStore(db);
 

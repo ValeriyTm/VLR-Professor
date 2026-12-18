@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { loadEnvFile } from '../main/env';
+import { envFilePath, loadEnvFile } from '../main/env';
 
 describe('loadEnvFile', () => {
   let dir: string;
@@ -30,5 +30,24 @@ describe('loadEnvFile', () => {
   it('returns empty object when file is missing', () => {
     const env = loadEnvFile(path.join(dir, 'nonexistent.env'));
     expect(env).toEqual({});
+  });
+});
+
+describe('envFilePath', () => {
+  const opts = {
+    appPath: '/project',
+    userDataPath: '/userData',
+  };
+
+  it('uses project root in dev mode', () => {
+    expect(envFilePath({ ...opts, isPackaged: false })).toBe(
+      path.join('/project', '.env'),
+    );
+  });
+
+  it('uses userData dir in packaged mode', () => {
+    expect(envFilePath({ ...opts, isPackaged: true })).toBe(
+      path.join('/userData', '.env'),
+    );
   });
 });

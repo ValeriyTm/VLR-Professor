@@ -7,7 +7,30 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
 const config: ForgeConfig = {
   packagerConfig: {
-    asar: true,
+    name: 'vlr-professor',
+    icon: 'build/icon.ico',
+    asar: { unpack: '**/*.node' },
+    // VitePlugin по умолчанию игнорирует всё, кроме /.vite; переопределяем,
+    // чтобы включить ещё и better-sqlite3 — единственную runtime-зависимость
+    // вне vite-бандла (external в vite.main.config.mts). Директорию
+    // /node_modules нужно разрешить явно, иначе фильтр отсекает её целиком.
+    // Из пакета берём только runtime-файлы: lib/, package.json и prebuild
+    // под целевую платформу (win32-x64) — без исходников, deps и obj-файлов.
+    ignore: (file) => {
+      if (!file) return false;
+      if (file.startsWith('/.vite') || file === '/node_modules') return false;
+      const BS3 = '/node_modules/better-sqlite3';
+      if (file !== BS3 && !file.startsWith(BS3 + '/')) return true;
+      const rest = file.slice(BS3.length + 1);
+      const top = rest.split('/')[0];
+      if (['build', 'deps', 'src', 'binding.gyp', 'README.md'].includes(top)) {
+        return true;
+      }
+      if (top === 'prebuilds') {
+        return !(rest === 'prebuilds' || rest === 'prebuilds/win32-x64.node');
+      }
+      return false;
+    },
   },
   rebuildConfig: {},
   makers: [new MakerSquirrel({}), new MakerZIP({}, ['win32'])],
