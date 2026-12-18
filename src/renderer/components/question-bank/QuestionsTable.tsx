@@ -64,28 +64,28 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
       </div>
 
       <div className="max-h-[70vh] overflow-auto rounded-md border border-border">
-        <Table>
+        <Table containerClassName="overflow-visible" className="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky top-0 w-48 bg-background">
+              <TableHead className="sticky top-0 w-[15%] bg-background">
                 Глава
               </TableHead>
-              <TableHead className="sticky top-0 min-w-72 bg-background">
+              <TableHead className="sticky top-0 bg-background">
                 Вопрос
               </TableHead>
-              <TableHead className="sticky top-0 w-40 bg-background">
+              <TableHead className="sticky top-0 w-[12%] bg-background">
                 A
               </TableHead>
-              <TableHead className="sticky top-0 w-40 bg-background">
+              <TableHead className="sticky top-0 w-[12%] bg-background">
                 B
               </TableHead>
-              <TableHead className="sticky top-0 w-40 bg-background">
+              <TableHead className="sticky top-0 w-[12%] bg-background">
                 C
               </TableHead>
-              <TableHead className="sticky top-0 w-40 bg-background">
+              <TableHead className="sticky top-0 w-[12%] bg-background">
                 D
               </TableHead>
-              <TableHead className="sticky top-0 w-16 bg-background">
+              <TableHead className="sticky top-0 w-[5%] bg-background">
                 Ответ
               </TableHead>
             </TableRow>
@@ -114,25 +114,25 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
             {!loading &&
               questions.map((q) => (
                 <TableRow key={q.id}>
-                  <TableCell className="w-48 align-top break-words">
+                  <TableCell className="align-top break-words whitespace-normal">
                     {q.chapter}
                   </TableCell>
-                  <TableCell className="min-w-72 align-top break-words">
+                  <TableCell className="align-top break-words whitespace-normal">
                     {q.text}
                   </TableCell>
-                  <TableCell className="w-40 align-top break-words">
+                  <TableCell className="align-top break-words whitespace-normal">
                     {q.optionA}
                   </TableCell>
-                  <TableCell className="w-40 align-top break-words">
+                  <TableCell className="align-top break-words whitespace-normal">
                     {q.optionB}
                   </TableCell>
-                  <TableCell className="w-40 align-top break-words">
+                  <TableCell className="align-top break-words whitespace-normal">
                     {q.optionC}
                   </TableCell>
-                  <TableCell className="w-40 align-top break-words">
+                  <TableCell className="align-top break-words whitespace-normal">
                     {q.optionD}
                   </TableCell>
-                  <TableCell className="w-16 align-top font-semibold">
+                  <TableCell className="align-top font-semibold whitespace-normal">
                     {ANSWER_LETTERS[q.correctAnswer - 1] ?? q.correctAnswer}
                   </TableCell>
                 </TableRow>
