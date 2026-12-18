@@ -44,9 +44,9 @@
 
 ## 5. Проверка
 
-- [ ] 5.1 [review] Self-review: scope, соответствие спеке,
+- [x] 5.1 [review] Self-review: scope, соответствие спеке,
       отсутствие correctAnswer в PublicQuestion, гонки finish
-- [ ] 5.2 [live] Запуск `npm start`: вкладка «Экзамен: параметры»
+- [x] 5.2 [live] Запуск `npm start`: вкладка «Экзамен: параметры»
       — отображение/сохранение/валидация; при наличии банка —
       smoke create→finish через devtools не требуется (движок
       покрыт тестами; UI экзамена — student-ui)
