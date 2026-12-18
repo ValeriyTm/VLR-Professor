@@ -73,6 +73,10 @@ describe('registerIpcHandlers', () => {
       'auth:setStudentPassword',
       'auth:verifyStudentPassword',
       'auth:resetStudentPassword',
+      'exam:create',
+      'exam:createPractice',
+      'exam:finish',
+      'exam:reportViolation',
     ]) {
       expect(handlers.has(ch), `missing channel ${ch}`).toBe(true);
     }
@@ -226,5 +230,135 @@ describe('registerIpcHandlers', () => {
     expect(
       await Promise.resolve(verify(null, { studentId: id, password: 'abc' })),
     ).toBe('no_password');
+  });
+
+  it('exam: create → finish сквозной сценарий с записью в БД', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { replaceAllQuestions, addStudents, setExamSettings } =
+      await import('../main/db/repo');
+    const { listAllExamResults, listStudents } =
+      await import('../main/db/repo');
+    replaceAllQuestions(
+      db,
+      Array.from({ length: 10 }, (_, i) => ({
+        chapter: 'Г1',
+        text: `Q${i}`,
+        optionA: 'a',
+        optionB: 'b',
+        optionC: 'c',
+        optionD: 'd',
+        correctAnswer: 1,
+      })),
+    );
+    setExamSettings(db, { questionCount: 5, timeLimitMin: 30 });
+    addStudents(db, [
+      { groupName: 'G', surname: 'S', name: 'N', patronymic: 'P' },
+    ]);
+    const studentId = listStudents(db)[0].id;
+
+    const create = handlers.get('exam:create')!;
+    const session = (await Promise.resolve(create(null, { studentId }))) as {
+      sessionId: string;
+      questions: { id: number; options: { key: string }[] }[];
+      timeLimitMin: number;
+      insufficient: boolean;
+    };
+    expect(session.questions).toHaveLength(5);
+    expect(session.timeLimitMin).toBe(30);
+    expect(session.insufficient).toBe(false);
+    // в публичных вопросах нет правильных ответов
+    expect(JSON.stringify(session.questions)).not.toContain('correct');
+
+    const answers = Object.fromEntries(
+      session.questions.map((q) => [String(q.id), q.options[0].key]),
+    );
+    const finish = handlers.get('exam:finish')!;
+    const res = (await Promise.resolve(
+      finish(null, {
+        sessionId: session.sessionId,
+        answers,
+        reason: 'completed',
+      }),
+    )) as { total: number; status: string };
+    expect(res.total).toBe(5);
+    expect(['passed', 'failed']).toContain(res.status);
+    expect(listAllExamResults(db)).toHaveLength(1);
+
+    // повторный finish — ошибка
+    await expect(
+      Promise.resolve().then(() =>
+        finish(null, {
+          sessionId: session.sessionId,
+          answers,
+          reason: 'completed',
+        }),
+      ),
+    ).rejects.toThrow();
+  });
+
+  it('exam:reportViolation 3 раза завершает сессию cheated', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { replaceAllQuestions, addStudents } =
+      await import('../main/db/repo');
+    const { listStudents, listAllExamResults } =
+      await import('../main/db/repo');
+    replaceAllQuestions(
+      db,
+      Array.from({ length: 10 }, (_, i) => ({
+        chapter: 'Г1',
+        text: `Q${i}`,
+        optionA: 'a',
+        optionB: 'b',
+        optionC: 'c',
+        optionD: 'd',
+        correctAnswer: 1,
+      })),
+    );
+    addStudents(db, [
+      { groupName: 'G', surname: 'S', name: 'N', patronymic: 'P' },
+    ]);
+    const studentId = listStudents(db)[0].id;
+
+    const create = handlers.get('exam:create')!;
+    const session = (await Promise.resolve(create(null, { studentId }))) as {
+      sessionId: string;
+    };
+    const violation = handlers.get('exam:reportViolation')!;
+    await Promise.resolve(violation(null, { sessionId: session.sessionId }));
+    await Promise.resolve(violation(null, { sessionId: session.sessionId }));
+    const third = (await Promise.resolve(
+      violation(null, { sessionId: session.sessionId }),
+    )) as { finished?: { status: string } };
+    expect(third.finished?.status).toBe('cheated');
+    expect(listAllExamResults(db)[0].status).toBe('cheated');
+  });
+
+  it('exam:createPractice и валидация входа', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { replaceAllQuestions } = await import('../main/db/repo');
+    replaceAllQuestions(db, [
+      {
+        chapter: 'Глава X',
+        text: 'Q',
+        optionA: 'a',
+        optionB: 'b',
+        optionC: 'c',
+        optionD: 'd',
+        correctAnswer: 2,
+      },
+    ]);
+    const createP = handlers.get('exam:createPractice')!;
+    const s = (await Promise.resolve(
+      createP(null, { chapter: 'Глава X' }),
+    )) as { questions: unknown[]; timeLimitMin: number | null };
+    expect(s.questions).toHaveLength(1);
+    expect(s.timeLimitMin).toBeNull();
+    // невалидный payload → ошибка zod
+    await expect(
+      Promise.resolve().then(() => createP(null, { chapter: '' })),
+    ).rejects.toThrow();
   });
 });

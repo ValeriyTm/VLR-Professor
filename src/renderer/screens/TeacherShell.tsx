@@ -9,6 +9,7 @@ import { Button } from '@/renderer/components/ui/button';
 import StudentsPanel from '@/renderer/components/students/StudentsPanel';
 import QuestionsBank from '@/renderer/components/question-bank/QuestionsBank';
 import ChangePasswordDialog from '@/renderer/components/teacher/ChangePasswordDialog';
+import ExamParamsPanel from '@/renderer/components/exam-params/ExamParamsPanel';
 
 export default function TeacherShell({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState('questions');
@@ -44,19 +45,10 @@ export default function TeacherShell({ onLogout }: { onLogout: () => void }) {
           <QuestionsBank />
         </TabsContent>
         <TabsContent value="exam" className="pt-6">
-          <Placeholder label="Экзамен: параметры" />
+          <ExamParamsPanel />
         </TabsContent>
       </Tabs>
       <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
-    </div>
-  );
-}
-
-function Placeholder({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
-      <p className="text-lg">{label}</p>
-      <p className="text-sm">Раздел в разработке</p>
     </div>
   );
 }

@@ -64,6 +64,15 @@ const api: AppApi = {
     resetStudentPassword: (studentId) =>
       ipcRenderer.invoke('auth:resetStudentPassword', studentId),
   },
+
+  exam: {
+    create: (studentId) => ipcRenderer.invoke('exam:create', { studentId }),
+    createPractice: (chapter) =>
+      ipcRenderer.invoke('exam:createPractice', { chapter }),
+    finish: (input) => ipcRenderer.invoke('exam:finish', input),
+    reportViolation: (input) =>
+      ipcRenderer.invoke('exam:reportViolation', input),
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);

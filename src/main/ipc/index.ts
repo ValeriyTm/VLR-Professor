@@ -31,6 +31,7 @@ import {
 import { importQuestionsFile, writeQuestionsTemplate } from '../xlsx/import';
 import { importStudentsFile, writeStudentsTemplate } from '../xlsx/students-io';
 import { exportRowsXlsx } from '../xlsx/export';
+import { SessionStore } from '../exam/sessions';
 import { z } from 'zod';
 
 export interface FileDialogs {
@@ -54,8 +55,30 @@ const changeTeacherPasswordSchema = z.object({
   next: z.string(),
 });
 
+const examCreateSchema = z.object({
+  studentId: z.number().int().positive(),
+});
+
+const examCreatePracticeSchema = z.object({
+  chapter: z.string().min(1),
+});
+
+const optionKeySchema = z.enum(['A', 'B', 'C', 'D']);
+
+const examFinishSchema = z.object({
+  sessionId: z.string().min(1),
+  answers: z.record(z.string(), optionKeySchema),
+  reason: z.enum(['completed', 'left', 'cheated']),
+});
+
+const examViolationSchema = z.object({
+  sessionId: z.string().min(1),
+  answers: z.record(z.string(), optionKeySchema).optional(),
+});
+
 export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   const { db, env } = deps;
+  const examStore = new SessionStore(db);
 
   ipc.handle('ping', () => 'pong');
 
@@ -177,4 +200,28 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   ipc.handle('auth:resetStudentPassword', (_e, studentId: number) =>
     setStudentPasswordHash(db, studentId, null),
   );
+
+  // exam engine
+  ipc.handle('exam:create', (_e, payload: unknown) => {
+    const { studentId } = examCreateSchema.parse(payload);
+    return examStore.createExam(studentId);
+  });
+  ipc.handle('exam:createPractice', (_e, payload: unknown) => {
+    const { chapter } = examCreatePracticeSchema.parse(payload);
+    return examStore.createPractice(chapter);
+  });
+  ipc.handle('exam:finish', (_e, payload: unknown) => {
+    const { sessionId, answers, reason } = examFinishSchema.parse(payload);
+    const numericAnswers = Object.fromEntries(
+      Object.entries(answers).map(([k, v]) => [Number(k), v]),
+    );
+    return examStore.finish(sessionId, numericAnswers, reason);
+  });
+  ipc.handle('exam:reportViolation', (_e, payload: unknown) => {
+    const { sessionId, answers } = examViolationSchema.parse(payload);
+    const numericAnswers = Object.fromEntries(
+      Object.entries(answers ?? {}).map(([k, v]) => [Number(k), v]),
+    );
+    return examStore.reportViolation(sessionId, numericAnswers);
+  });
 }
