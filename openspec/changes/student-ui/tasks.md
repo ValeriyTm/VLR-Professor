@@ -49,7 +49,7 @@
 
 ## 6. РџСЂРѕРІРµСЂРєР°
 
-- [ ] 6.1 [review] Self-review: СЃРѕРѕС‚РІРµС‚СЃС‚РІРёРµ В§4 requirements,
+- [x] 6.1 [review] Self-review: СЃРѕРѕС‚РІРµС‚СЃС‚РІРёРµ В§4 requirements,
       РЅРµС‚ СѓС‚РµС‡РµРє correctAnswer, СЃС‡С‘С‚С‡РёРє РЅР°СЂСѓС€РµРЅРёР№ per-session,
       practice Р±РµР· С‚Р°Р№РјРµСЂР°/fullscreen/Р·Р°РїРёСЃРё
 - [ ] 6.2 [live] `npm start`: РїРѕР»РЅС‹Р№ РїСѓС‚СЊ СЃС‚СѓРґРµРЅС‚ вЂ” РІС…РѕРґ

@@ -60,6 +60,15 @@ describe('buildServerQuestion / toPublicOptions', () => {
     expect(pub.map((o) => o.text).sort()).toEqual(['a', 'b', 'c', 'd']);
   });
 
+  it('буквы A–D идут по порядку позиций после перемешивания', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const sq = buildServerQuestion(q(seed + 1, (seed % 4) + 1));
+      expect(sq.options.map((o) => o.key)).toEqual(['A', 'B', 'C', 'D']);
+      // ровно один правильный
+      expect(sq.options.filter((o) => o.correct)).toHaveLength(1);
+    }
+  });
+
   it('correctKeyOf находит верный вариант для любого correctAnswer', () => {
     for (const correct of [1, 2, 3, 4]) {
       const sq = buildServerQuestion(q(1, correct));

@@ -37,7 +37,7 @@ export default function ResultScreen({
             Верных ответов: {result.correct} из {result.total}
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-2 text-lg">
+        <CardContent className="flex flex-col gap-2 text-center text-lg">
           <p>
             Процент: <span className="font-semibold">{result.percent}%</span>
           </p>

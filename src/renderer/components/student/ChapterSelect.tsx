@@ -44,7 +44,7 @@ export default function ChapterSelect({
             <Button
               key={c}
               variant="outline"
-              className="justify-start"
+              className="h-auto justify-start whitespace-normal py-3 text-left"
               onClick={() => onSelect(c)}
             >
               {c}

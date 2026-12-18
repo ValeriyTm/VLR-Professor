@@ -42,16 +42,22 @@ export interface ServerQuestion {
 
 export function buildServerQuestion(q: QuestionRecord): ServerQuestion {
   const raw = [
-    { key: OPTION_KEYS[0], text: q.optionA, correct: q.correctAnswer === 1 },
-    { key: OPTION_KEYS[1], text: q.optionB, correct: q.correctAnswer === 2 },
-    { key: OPTION_KEYS[2], text: q.optionC, correct: q.correctAnswer === 3 },
-    { key: OPTION_KEYS[3], text: q.optionD, correct: q.correctAnswer === 4 },
+    { text: q.optionA, correct: q.correctAnswer === 1 },
+    { text: q.optionB, correct: q.correctAnswer === 2 },
+    { text: q.optionC, correct: q.correctAnswer === 3 },
+    { text: q.optionD, correct: q.correctAnswer === 4 },
   ];
+  // перемешиваем порядок вариантов, буквы A–D назначаем по новой позиции
+  const shuffled = shuffle(raw);
   return {
     id: q.id,
     chapter: q.chapter,
     text: q.text,
-    options: shuffle(raw),
+    options: shuffled.map((o, i) => ({
+      key: OPTION_KEYS[i],
+      text: o.text,
+      correct: o.correct,
+    })),
   };
 }
 
