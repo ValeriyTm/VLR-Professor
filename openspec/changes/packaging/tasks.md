@@ -27,11 +27,11 @@
       под Electron без ручного `electron-rebuild`, а в
       `out/make/squirrel.windows/x64/` появился `.exe`-установщик;
       зафиксировать в design/tasks если потребовался fallback
-- [ ] 3.2 Smoke-тест: установить `.exe`, запустить, создать
+- [x] 3.2 Smoke-тест: установить `.exe`, запустить, создать
       `%APPDATA%\VLR Professor\.env` с тестовыми паролями, войти
       преподавателем и студентом, пройти тест — проверить запись в
       `vlr-professor.db`; результат зафиксировать в отчёте
-- [ ] 3.3 `npx vitest run`, `npm run lint`, `npm run typecheck` —
+- [x] 3.3 `npx vitest run`, `npm run lint`, `npm run typecheck` —
       всё зелёное после изменений
 
 ## Workflow follow-up
