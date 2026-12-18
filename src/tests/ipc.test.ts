@@ -192,10 +192,67 @@ describe('registerIpcHandlers', () => {
       'Баллы (%)',
       'Оценка',
       'Статус',
-      'Вопросы (JSON)',
+      'Вопросы',
       'Дата',
     ]);
     expect(sheet).toHaveLength(1); // только заголовок — результатов нет
+  });
+
+  it('results:exportXlsx форматирует статус, дату и вопросы', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { replaceAllQuestions, addStudents, listStudents, insertExamResult } =
+      await import('../main/db/repo');
+    const { readSheet } = await import('read-excel-file/node');
+    replaceAllQuestions(db, [
+      {
+        chapter: 'Г1',
+        text: 'Q',
+        optionA: 'a',
+        optionB: 'b',
+        optionC: 'c',
+        optionD: 'd',
+        correctAnswer: 1,
+      },
+    ]);
+    addStudents(db, [
+      { groupName: 'G', surname: 'S', name: 'N', patronymic: 'P' },
+    ]);
+    const studentId = listStudents(db)[0].id;
+    insertExamResult(db, {
+      studentId,
+      score: 50,
+      grade: '3',
+      status: 'passed',
+      questionsJson: JSON.stringify({
+        questions: [
+          {
+            id: 1,
+            chapter: 'Г1',
+            text: 'Вопрос один?',
+            options: [
+              { key: 'A', text: 'a', correct: true },
+              { key: 'B', text: 'b', correct: false },
+            ],
+            answer: 'B',
+          },
+        ],
+      }),
+      createdAt: '2026-12-18T22:35:00.000Z',
+    });
+    const file = path.join(dir, 'stats2.xlsx');
+    await Promise.resolve(handlers.get('results:exportXlsx')!(null, file));
+    const sheet = await readSheet(file);
+    const row = sheet[1].map(String);
+    // статус по-русски
+    expect(row[8]).toBe('сдан');
+    // дата в формате дд.мм.гггг чч:мм
+    expect(row[10]).toMatch(/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/);
+    // вопросы человекочитаемы
+    expect(row[9]).toContain('Вопрос один?');
+    expect(row[9]).toContain('A: a ✓');
+    expect(row[9]).toContain('Ответ студента: B');
+    expect(row[9]).not.toContain('{"questions"');
   });
 
   it('auth:setStudentPassword + verifyStudentPassword round-trip', async () => {

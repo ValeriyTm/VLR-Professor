@@ -33,8 +33,6 @@ function formatDate(iso: string) {
 }
 
 function attemptLabel(r: ExamResultRecord) {
-  if (r.status === 'left') return 'покинул';
-  if (r.status === 'cheated') return 'списывал';
   return r.grade ?? '—';
 }
 

@@ -30,7 +30,12 @@ import {
 } from '../auth/passwords';
 import { importQuestionsFile, writeQuestionsTemplate } from '../xlsx/import';
 import { importStudentsFile, writeStudentsTemplate } from '../xlsx/students-io';
-import { exportRowsXlsx } from '../xlsx/export';
+import {
+  exportRowsXlsx,
+  statusLabel,
+  formatDateRu,
+  formatQuestionsReadable,
+} from '../xlsx/export';
 import { SessionStore } from '../exam/sessions';
 import { z } from 'zod';
 
@@ -157,9 +162,9 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
       r.patronymic,
       r.score,
       r.grade,
-      r.status,
-      r.questionsJson,
-      r.createdAt,
+      statusLabel(r.status),
+      formatQuestionsReadable(r.questionsJson),
+      formatDateRu(r.createdAt),
     ]);
     await exportRowsXlsx(
       String(path),
@@ -173,7 +178,7 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
         'Баллы (%)',
         'Оценка',
         'Статус',
-        'Вопросы (JSON)',
+        'Вопросы',
         'Дата',
       ],
       rows,

@@ -114,7 +114,7 @@ export class SessionStore {
     const grade =
       reason === 'completed' && thresholds
         ? gradeFor(percent, thresholds)
-        : null;
+        : '2';
     const status =
       reason === 'completed'
         ? grade !== null && grade >= '3'

@@ -134,11 +134,11 @@ describe('SessionStore', () => {
     const s = store.createExam(studentId);
     const res = store.finish(s.sessionId, {}, 'left');
     expect(res.status).toBe('left');
-    expect(res.grade).toBeNull();
+    expect(res.grade).toBe('2');
     const rows = listAllExamResults(db);
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe('left');
-    expect(rows[0].grade).toBeNull();
+    expect(rows[0].grade).toBe('2');
   });
 
   it('finish practice: результат возвращается, в БД не пишется', () => {
@@ -165,10 +165,11 @@ describe('SessionStore', () => {
     expect(store.reportViolation(s.sessionId).violations).toBe(2);
     const third = store.reportViolation(s.sessionId);
     expect(third.finished?.status).toBe('cheated');
-    expect(third.finished?.grade).toBeNull();
+    expect(third.finished?.grade).toBe('2');
     const rows = listAllExamResults(db);
     expect(rows).toHaveLength(1);
     expect(rows[0].status).toBe('cheated');
+    expect(rows[0].grade).toBe('2');
     // сессия мертва
     expect(() => store.finish(s.sessionId, {}, 'completed')).toThrow();
   });
