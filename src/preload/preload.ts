@@ -3,6 +3,46 @@ import type { AppApi } from '../shared/types';
 
 const api: AppApi = {
   ping: () => ipcRenderer.invoke('ping'),
+
+  db: {
+    questions: {
+      replaceAll: (rows) => ipcRenderer.invoke('db:questions:replaceAll', rows),
+      list: (chapter) => ipcRenderer.invoke('db:questions:list', chapter),
+      chapters: () => ipcRenderer.invoke('db:questions:chapters'),
+    },
+    students: {
+      add: (rows) => ipcRenderer.invoke('db:students:add', rows),
+      list: () => ipcRenderer.invoke('db:students:list'),
+      get: (id) => ipcRenderer.invoke('db:students:get', id),
+      delete: (id) => ipcRenderer.invoke('db:students:delete', id),
+      setPasswordHash: (id, hash) =>
+        ipcRenderer.invoke('db:students:setPasswordHash', id, hash),
+    },
+    settings: {
+      getExam: () => ipcRenderer.invoke('db:settings:getExam'),
+      setExam: (input) => ipcRenderer.invoke('db:settings:setExam', input),
+      getThresholds: () => ipcRenderer.invoke('db:settings:getThresholds'),
+      setThresholds: (input) =>
+        ipcRenderer.invoke('db:settings:setThresholds', input),
+    },
+    results: {
+      add: (input) => ipcRenderer.invoke('db:results:add', input),
+      listByStudent: (studentId) =>
+        ipcRenderer.invoke('db:results:listByStudent', studentId),
+      listAll: () => ipcRenderer.invoke('db:results:listAll'),
+    },
+  },
+
+  auth: {
+    verifyTeacherPassword: (input) =>
+      ipcRenderer.invoke('auth:verifyTeacherPassword', input),
+    setStudentPassword: (studentId, password) =>
+      ipcRenderer.invoke('auth:setStudentPassword', { studentId, password }),
+    verifyStudentPassword: (studentId, password) =>
+      ipcRenderer.invoke('auth:verifyStudentPassword', { studentId, password }),
+    resetStudentPassword: (studentId) =>
+      ipcRenderer.invoke('auth:resetStudentPassword', studentId),
+  },
 };
 
 contextBridge.exposeInMainWorld('api', api);

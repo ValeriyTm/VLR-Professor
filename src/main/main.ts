@@ -3,12 +3,14 @@ import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { loadEnvFile } from './env';
 import { registerIpcHandlers } from './ipc';
+import { createDb } from './db/repo';
 
 if (started) {
   app.quit();
 }
 
 const env = loadEnvFile(path.join(app.getAppPath(), '.env'));
+const db = createDb(path.join(app.getPath('userData'), 'vlr-professor.db'));
 
 const createWindow = () => {
   const mainWindow = new BrowserWindow({
@@ -34,7 +36,7 @@ const createWindow = () => {
 };
 
 app.whenReady().then(() => {
-  registerIpcHandlers(ipcMain);
+  registerIpcHandlers(ipcMain, { db, env });
   createWindow();
 
   app.on('activate', () => {

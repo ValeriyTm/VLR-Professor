@@ -171,7 +171,8 @@
 
 ## 5. Схема БД
 
-SQLite через Drizzle ORM. Файл в `%APPDATA%/VlrProfessor/`.
+SQLite через Drizzle ORM. Файл `vlr-professor.db` в
+`%APPDATA%/VLR Professor/` (userData Electron, имя = productName).
 
 ### `questions`
 
@@ -224,7 +225,11 @@ SQLite через Drizzle ORM. Файл в `%APPDATA%/VlrProfessor/`.
 | Колонка       | Тип     | Описание                                        |
 |---------------|---------|-------------------------------------------------|
 | id            | integer PK |                                             |
-| student_id    | integer FK → students                        |
+| student_id    | integer | ссылка на students (мягкая, без FK — результаты переживают удаление студента) |
+| group_name    | text    | снапшот группы на момент сдачи                  |
+| surname       | text    | снапшот фамилии                                 |
+| name          | text    | снапшот имени                                   |
+| patronymic    | text    | снапшот отчества                                |
 | score         | integer | процент верных, `ceil(верные/всего*100)` (0–100)|
 | grade         | text NULL | '5' \| '4' \| '3' \| '2'; NULL для left/cheated |
 | status        | text    | 'passed' \| 'failed' \| 'left' \| 'cheated'      |

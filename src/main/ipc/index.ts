@@ -1,10 +1,105 @@
-export interface IpcMainLike {
-  handle(
-    channel: string,
-    listener: (...args: unknown[]) => unknown,
-  ): void;
+import type { IpcMainLike } from './ipc-types';
+import {
+  questionInputSchema,
+  studentInputSchema,
+  examResultInputSchema,
+  replaceAllQuestions,
+  listQuestions,
+  listChapters,
+  addStudents,
+  listStudents,
+  getStudent,
+  deleteStudent,
+  setStudentPasswordHash,
+  setExamSettings,
+  getExamSettings,
+  setGradeThresholds,
+  getGradeThresholds,
+  insertExamResult,
+  listExamResultsByStudent,
+  listAllExamResults,
+  type Db,
+} from '../db/repo';
+import { examSettingsSchema, gradeThresholdsSchema } from '../db/repo';
+import {
+  hashPassword,
+  verifyPassword,
+  validatePasswordLength,
+  verifyTeacherPassword,
+} from '../auth/passwords';
+import { z } from 'zod';
+
+export interface IpcDeps {
+  db: Db;
+  env: { TEACHER_PASSWORD?: string; MASTER_PASSWORD?: string };
 }
 
-export function registerIpcHandlers(ipc: IpcMainLike): void {
+const studentPasswordSchema = z.object({
+  studentId: z.number().int().positive(),
+  password: z.string(),
+});
+
+export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
+  const { db, env } = deps;
+
   ipc.handle('ping', () => 'pong');
+
+  // questions
+  ipc.handle('db:questions:replaceAll', (_e, rows: unknown) => {
+    replaceAllQuestions(db, z.array(questionInputSchema).parse(rows));
+  });
+  ipc.handle('db:questions:list', (_e, chapter?: string) =>
+    listQuestions(db, chapter),
+  );
+  ipc.handle('db:questions:chapters', () => listChapters(db));
+
+  // students
+  ipc.handle('db:students:add', (_e, rows: unknown) =>
+    addStudents(db, z.array(studentInputSchema).parse(rows)),
+  );
+  ipc.handle('db:students:list', () => listStudents(db));
+  ipc.handle('db:students:get', (_e, id: number) => getStudent(db, id));
+  ipc.handle('db:students:delete', (_e, id: number) => deleteStudent(db, id));
+  ipc.handle('db:students:setPasswordHash', (_e, id: number, hash: string | null) =>
+    setStudentPasswordHash(db, id, hash),
+  );
+
+  // settings
+  ipc.handle('db:settings:getExam', () => getExamSettings(db));
+  ipc.handle('db:settings:setExam', (_e, input: unknown) =>
+    setExamSettings(db, examSettingsSchema.parse(input)),
+  );
+  ipc.handle('db:settings:getThresholds', () => getGradeThresholds(db));
+  ipc.handle('db:settings:setThresholds', (_e, input: unknown) =>
+    setGradeThresholds(db, gradeThresholdsSchema.parse(input)),
+  );
+
+  // results
+  ipc.handle('db:results:add', (_e, input: unknown) =>
+    insertExamResult(db, examResultInputSchema.parse(input)),
+  );
+  ipc.handle('db:results:listByStudent', (_e, studentId: number) =>
+    listExamResultsByStudent(db, studentId),
+  );
+  ipc.handle('db:results:listAll', () => listAllExamResults(db));
+
+  // auth
+  ipc.handle('auth:verifyTeacherPassword', (_e, input: string) =>
+    verifyTeacherPassword(env, String(input ?? '')),
+  );
+  ipc.handle('auth:setStudentPassword', (_e, payload: unknown) => {
+    const { studentId, password } = studentPasswordSchema.parse(payload);
+    if (!validatePasswordLength(password)) return false;
+    return setStudentPasswordHash(db, studentId, hashPassword(password));
+  });
+  ipc.handle('auth:verifyStudentPassword', (_e, payload: unknown) => {
+    const { studentId, password } = studentPasswordSchema.parse(payload);
+    const student = getStudent(db, studentId);
+    if (!student) return 'wrong' as const;
+    if (!student.passwordHash) return 'no_password' as const;
+    return verifyPassword(password, student.passwordHash) ? ('ok' as const) : ('wrong' as const);
+  });
+  ipc.handle('auth:resetStudentPassword', (_e, studentId: number) =>
+    setStudentPasswordHash(db, studentId, null),
+  );
 }
