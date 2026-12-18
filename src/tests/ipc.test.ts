@@ -67,6 +67,9 @@ describe('registerIpcHandlers', () => {
       'files:saveXlsx',
       'questions:importFile',
       'questions:downloadTemplate',
+      'students:importFile',
+      'students:downloadTemplate',
+      'results:exportXlsx',
       'auth:setStudentPassword',
       'auth:verifyStudentPassword',
       'auth:resetStudentPassword',
@@ -144,6 +147,50 @@ describe('registerIpcHandlers', () => {
       handlers.get('questions:importFile')!(null, file),
     )) as { loaded: number };
     expect(res.loaded).toBe(1);
+  });
+
+  it('students:importFile добавляет и считает дубликаты', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const writeXlsxFile = (await import('write-excel-file/node')).default;
+    const { STUDENTS_HEADER } = await import('../main/xlsx/students');
+    const file = path.join(dir, 's.xlsx');
+    await writeXlsxFile([
+      [...STUDENTS_HEADER],
+      ['Г1', 'Иванов', 'Иван', 'Иванович'],
+    ]).toFile(file);
+    const res = (await Promise.resolve(
+      handlers.get('students:importFile')!(null, file),
+    )) as { added: number; duplicates: number };
+    expect(res.added).toBe(1);
+    // повтор — дубликат
+    const res2 = (await Promise.resolve(
+      handlers.get('students:importFile')!(null, file),
+    )) as { added: number; duplicates: number };
+    expect(res2.duplicates).toBe(1);
+  });
+
+  it('results:exportXlsx создаёт файл с колонками exam_results', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { readSheet } = await import('read-excel-file/node');
+    const file = path.join(dir, 'stats.xlsx');
+    await Promise.resolve(handlers.get('results:exportXlsx')!(null, file));
+    const sheet = await readSheet(file);
+    expect(sheet[0].map(String)).toEqual([
+      'id',
+      'student_id',
+      'group_name',
+      'surname',
+      'name',
+      'patronymic',
+      'score',
+      'grade',
+      'status',
+      'questions_json',
+      'created_at',
+    ]);
+    expect(sheet).toHaveLength(1); // только заголовок — результатов нет
   });
 
   it('auth:setStudentPassword + verifyStudentPassword round-trip', async () => {

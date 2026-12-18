@@ -6,6 +6,7 @@ import {
   TabsContent,
 } from '@/renderer/components/ui/tabs';
 import { Button } from '@/renderer/components/ui/button';
+import StudentsPanel from '@/renderer/components/students/StudentsPanel';
 import QuestionsBank from '@/renderer/components/question-bank/QuestionsBank';
 import ChangePasswordDialog from '@/renderer/components/teacher/ChangePasswordDialog';
 
@@ -36,8 +37,8 @@ export default function TeacherShell({ onLogout }: { onLogout: () => void }) {
           <TabsTrigger value="questions">Банк вопросов</TabsTrigger>
           <TabsTrigger value="exam">Экзамен: параметры</TabsTrigger>
         </TabsList>
-        <TabsContent value="students" className="pt-6">
-          <Placeholder label="Студенты" />
+        <TabsContent value="students" className="flex-1 overflow-auto pt-6">
+          <StudentsPanel />
         </TabsContent>
         <TabsContent value="questions" className="flex-1 overflow-auto pt-6">
           <QuestionsBank />

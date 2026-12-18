@@ -29,6 +29,8 @@ import {
   changeTeacherPassword,
 } from '../auth/passwords';
 import { importQuestionsFile, writeQuestionsTemplate } from '../xlsx/import';
+import { importStudentsFile, writeStudentsTemplate } from '../xlsx/students-io';
+import { exportRowsXlsx } from '../xlsx/export';
 import { z } from 'zod';
 
 export interface FileDialogs {
@@ -111,6 +113,44 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   ipc.handle('questions:downloadTemplate', (_e, path: string) =>
     writeQuestionsTemplate(String(path)),
   );
+  ipc.handle('students:importFile', (_e, path: string) =>
+    importStudentsFile(String(path), db),
+  );
+  ipc.handle('students:downloadTemplate', (_e, path: string) =>
+    writeStudentsTemplate(String(path)),
+  );
+  ipc.handle('results:exportXlsx', async (_e, path: string) => {
+    const rows = listAllExamResults(db).map((r) => [
+      r.id,
+      r.studentId,
+      r.groupName,
+      r.surname,
+      r.name,
+      r.patronymic,
+      r.score,
+      r.grade,
+      r.status,
+      r.questionsJson,
+      r.createdAt,
+    ]);
+    await exportRowsXlsx(
+      String(path),
+      [
+        'id',
+        'student_id',
+        'group_name',
+        'surname',
+        'name',
+        'patronymic',
+        'score',
+        'grade',
+        'status',
+        'questions_json',
+        'created_at',
+      ],
+      rows,
+    );
+  });
 
   // auth
   ipc.handle('auth:verifyTeacherPassword', (_e, input: string) =>

@@ -30,6 +30,7 @@ const api: AppApi = {
       listByStudent: (studentId) =>
         ipcRenderer.invoke('db:results:listByStudent', studentId),
       listAll: () => ipcRenderer.invoke('db:results:listAll'),
+      exportXlsx: (path) => ipcRenderer.invoke('results:exportXlsx', path),
     },
   },
 
@@ -43,6 +44,12 @@ const api: AppApi = {
     importFile: (path) => ipcRenderer.invoke('questions:importFile', path),
     downloadTemplate: (path) =>
       ipcRenderer.invoke('questions:downloadTemplate', path),
+  },
+
+  students: {
+    importFile: (path) => ipcRenderer.invoke('students:importFile', path),
+    downloadTemplate: (path) =>
+      ipcRenderer.invoke('students:downloadTemplate', path),
   },
 
   auth: {

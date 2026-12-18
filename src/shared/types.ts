@@ -49,9 +49,29 @@ export interface QuestionsImportResult {
   skipped: SkippedRow[];
 }
 
+export interface StudentsImportResult {
+  added: number;
+  duplicates: number;
+  skipped: SkippedRow[];
+}
+
 export type ChangeTeacherPasswordResult =
   | { ok: true }
   | { ok: false; reason: 'wrong_current' | 'invalid_new' };
+
+export interface ExamResultRecord {
+  id: number;
+  studentId: number;
+  groupName: string;
+  surname: string;
+  name: string;
+  patronymic: string;
+  score: number;
+  grade: '2' | '3' | '4' | '5' | null;
+  status: 'passed' | 'failed' | 'left' | 'cheated';
+  questionsJson: string;
+  createdAt: string;
+}
 
 export interface StudentRecord extends StudentInput {
   id: number;
@@ -85,7 +105,8 @@ export interface AppApi {
     results: {
       add(input: ExamResultInput): Promise<number>;
       listByStudent(studentId: number): Promise<unknown[]>;
-      listAll(): Promise<unknown[]>;
+      listAll(): Promise<ExamResultRecord[]>;
+      exportXlsx(path: string): Promise<void>;
     };
   };
 
@@ -96,6 +117,11 @@ export interface AppApi {
 
   questions: {
     importFile(path: string): Promise<QuestionsImportResult>;
+    downloadTemplate(path: string): Promise<void>;
+  };
+
+  students: {
+    importFile(path: string): Promise<StudentsImportResult>;
     downloadTemplate(path: string): Promise<void>;
   };
 
