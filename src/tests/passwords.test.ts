@@ -1,10 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import {
   hashPassword,
   verifyPassword,
   validatePasswordLength,
   verifyTeacherPassword,
 } from '../main/auth/passwords';
+import { createDb, type Db } from '../main/db/repo';
 
 describe('password hashing', () => {
   it('hash -> verify round-trip', () => {
@@ -36,18 +40,30 @@ describe('validatePasswordLength', () => {
 
 describe('verifyTeacherPassword', () => {
   const env = { TEACHER_PASSWORD: 'teach123', MASTER_PASSWORD: 'master999' };
+  let dir: string;
+  let db: Db;
 
-  it('accepts teacher password', () => {
-    expect(verifyTeacherPassword(env, 'teach123')).toBe(true);
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'vlr-pw-'));
+    db = createDb(path.join(dir, 'test.db'));
+  });
+
+  afterEach(() => {
+    (db as unknown as { $client: { close(): void } }).$client.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('accepts teacher password (seeded from env into DB hash)', () => {
+    expect(verifyTeacherPassword(db, env, 'teach123')).toBe(true);
   });
   it('accepts master password regardless', () => {
-    expect(verifyTeacherPassword(env, 'master999')).toBe(true);
+    expect(verifyTeacherPassword(db, env, 'master999')).toBe(true);
   });
   it('rejects wrong password', () => {
-    expect(verifyTeacherPassword(env, 'nope')).toBe(false);
-    expect(verifyTeacherPassword(env, '')).toBe(false);
+    expect(verifyTeacherPassword(db, env, 'nope')).toBe(false);
+    expect(verifyTeacherPassword(db, env, '')).toBe(false);
   });
   it('handles missing env vars', () => {
-    expect(verifyTeacherPassword({}, 'x')).toBe(false);
+    expect(verifyTeacherPassword(db, {}, 'x')).toBe(false);
   });
 });

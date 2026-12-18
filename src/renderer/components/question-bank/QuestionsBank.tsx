@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '@/renderer/components/ui/tabs';
+import QuestionsTable from './QuestionsTable';
+import ImportPanel from './ImportPanel';
+import TemplatePanel from './TemplatePanel';
+import ThresholdsPanel from './ThresholdsPanel';
+
+export default function QuestionsBank() {
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  return (
+    <Tabs defaultValue="questions" className="flex flex-col gap-4">
+      <TabsList>
+        <TabsTrigger value="questions">Вопросы</TabsTrigger>
+        <TabsTrigger value="template">Скачать шаблон</TabsTrigger>
+        <TabsTrigger value="import">Загрузить вопросы</TabsTrigger>
+        <TabsTrigger value="thresholds">Порог</TabsTrigger>
+      </TabsList>
+      <TabsContent value="questions">
+        <QuestionsTable refreshKey={refreshKey} />
+      </TabsContent>
+      <TabsContent value="template">
+        <TemplatePanel />
+      </TabsContent>
+      <TabsContent value="import">
+        <ImportPanel onImported={() => setRefreshKey((k) => k + 1)} />
+      </TabsContent>
+      <TabsContent value="thresholds">
+        <ThresholdsPanel />
+      </TabsContent>
+    </Tabs>
+  );
+}

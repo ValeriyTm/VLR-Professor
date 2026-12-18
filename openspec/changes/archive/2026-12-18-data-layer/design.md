@@ -10,11 +10,13 @@ contextBridge, типы в `src/shared/types.ts`, vitest в node-окружен�
 ## Goals / Non-Goals
 
 **Goals:**
+
 - Персистентная SQLite-БД в `%APPDATA%`, автосоздание и сидинг.
 - Типизированный data-access слой, используемый через IPC.
 - scrypt-хэши паролей с тестами.
 
 **Non-Goals:**
+
 - UI (следующие changes), xlsx, экзаменационная логика.
 - Система миграций БД (drizzle-kit migrations) — см. Decisions.
 - Шифрование БД, бэкапы.
@@ -58,7 +60,7 @@ contextBridge, типы в `src/shared/types.ts`, vitest в node-окружен�
 ## Risks / Trade-offs
 
 - [better-sqlite3 ABI под Electron] → `@electron/rebuild -f -w
-  better-sqlite3` после install; проверить `npm start` + тест
+better-sqlite3` после install; проверить `npm start` + тест
   подключения к БД в apply. Запасной вариант — `node:sqlite`.
 - [userData ≠ 'VlrProfessor' в requirements] → принять productName;
   при sync обновить requirements.md.

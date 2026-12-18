@@ -1,4 +1,7 @@
-import { drizzle, type BetterSQLite3Database } from 'drizzle-orm/better-sqlite3';
+import {
+  drizzle,
+  type BetterSQLite3Database,
+} from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
 import { eq, asc, and } from 'drizzle-orm';
 import { z } from 'zod';
@@ -8,10 +11,18 @@ import {
   examSettings,
   gradeThresholds,
   examResults,
+  teacherCredentials,
 } from './schema';
 import { initDatabase } from './init';
 
-const dbSchema = { questions, students, examSettings, gradeThresholds, examResults };
+const dbSchema = {
+  questions,
+  students,
+  examSettings,
+  gradeThresholds,
+  examResults,
+  teacherCredentials,
+};
 
 export type Db = BetterSQLite3Database<typeof dbSchema>;
 
@@ -47,13 +58,26 @@ export function replaceAllQuestions(db: Db, rows: QuestionInput[]): void {
 
 export function listQuestions(db: Db, chapter?: string) {
   if (chapter === undefined) {
-    return db.select().from(questions).orderBy(asc(questions.chapter), asc(questions.id)).all();
+    return db
+      .select()
+      .from(questions)
+      .orderBy(asc(questions.chapter), asc(questions.id))
+      .all();
   }
-  return db.select().from(questions).where(eq(questions.chapter, chapter)).orderBy(asc(questions.id)).all();
+  return db
+    .select()
+    .from(questions)
+    .where(eq(questions.chapter, chapter))
+    .orderBy(asc(questions.id))
+    .all();
 }
 
 export function listChapters(db: Db): string[] {
-  const rows = db.selectDistinct({ chapter: questions.chapter }).from(questions).orderBy(asc(questions.chapter)).all();
+  const rows = db
+    .selectDistinct({ chapter: questions.chapter })
+    .from(questions)
+    .orderBy(asc(questions.chapter))
+    .all();
   return rows.map((r) => r.chapter);
 }
 
@@ -99,7 +123,11 @@ export function addStudents(
 }
 
 export function listStudents(db: Db) {
-  return db.select().from(students).orderBy(asc(students.surname), asc(students.name)).all();
+  return db
+    .select()
+    .from(students)
+    .orderBy(asc(students.surname), asc(students.name))
+    .all();
 }
 
 export function getStudent(db: Db, id: number) {
@@ -111,8 +139,16 @@ export function deleteStudent(db: Db, id: number): boolean {
   return res.changes > 0;
 }
 
-export function setStudentPasswordHash(db: Db, id: number, hash: string | null): boolean {
-  const res = db.update(students).set({ passwordHash: hash }).where(eq(students.id, id)).run();
+export function setStudentPasswordHash(
+  db: Db,
+  id: number,
+  hash: string | null,
+): boolean {
+  const res = db
+    .update(students)
+    .set({ passwordHash: hash })
+    .where(eq(students.id, id))
+    .run();
   return res.changes > 0;
 }
 
@@ -142,12 +178,20 @@ export const gradeThresholdsSchema = z
     grade4Percent: z.number().int().min(0).max(100),
     grade3Percent: z.number().int().min(0).max(100),
   })
-  .refine((t) => t.grade5Percent > t.grade4Percent && t.grade4Percent > t.grade3Percent, {
-    message: 'Пороги должны строго убывать: 5 > 4 > 3',
-  });
+  .refine(
+    (t) =>
+      t.grade5Percent > t.grade4Percent && t.grade4Percent > t.grade3Percent,
+    {
+      message: 'Пороги должны строго убывать: 5 > 4 > 3',
+    },
+  );
 
 export function getGradeThresholds(db: Db) {
-  return db.select().from(gradeThresholds).where(eq(gradeThresholds.id, 1)).get();
+  return db
+    .select()
+    .from(gradeThresholds)
+    .where(eq(gradeThresholds.id, 1))
+    .get();
 }
 
 export function setGradeThresholds(db: Db, input: unknown) {
@@ -161,6 +205,48 @@ export function setGradeThresholds(db: Db, input: unknown) {
     .where(eq(gradeThresholds.id, 1))
     .run();
   return getGradeThresholds(db);
+}
+
+// ---------- teacher credentials ----------
+
+export function getTeacherCredential(db: Db) {
+  return db
+    .select()
+    .from(teacherCredentials)
+    .where(eq(teacherCredentials.id, 1))
+    .get();
+}
+
+export function setTeacherPasswordHash(db: Db, hash: string): void {
+  db.insert(teacherCredentials)
+    .values({ id: 1, passwordHash: hash, updatedAt: new Date().toISOString() })
+    .onConflictDoUpdate({
+      target: teacherCredentials.id,
+      set: { passwordHash: hash, updatedAt: new Date().toISOString() },
+    })
+    .run();
+}
+
+export function ensureTeacherCredentialSeed(
+  db: Db,
+  envTeacherPassword: string | undefined,
+  hashFn: (pw: string) => string,
+): void {
+  const row = getTeacherCredential(db);
+  if (row?.passwordHash) return;
+  if (!envTeacherPassword) {
+    if (!row) {
+      db.insert(teacherCredentials)
+        .values({
+          id: 1,
+          passwordHash: null,
+          updatedAt: new Date().toISOString(),
+        })
+        .run();
+    }
+    return;
+  }
+  setTeacherPasswordHash(db, hashFn(envTeacherPassword));
 }
 
 // ---------- exam results ----------

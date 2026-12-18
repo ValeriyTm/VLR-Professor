@@ -10,18 +10,10 @@
     "sourceMap": true,
     "resolveJsonModule": true,
     "jsx": "react-jsx",
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     }
   },
-  "include": [
-    "src/**/*",
-    "*.ts",
-    "*.mts"
-  ]
+  "include": ["src/**/*", "*.ts", "*.mts"]
 }

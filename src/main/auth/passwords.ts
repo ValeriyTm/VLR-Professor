@@ -14,19 +14,58 @@ export function verifyPassword(password: string, stored: string): boolean {
   if (!salt || !hash) return false;
   const candidate = scryptSync(password, salt, SCRYPT_KEYLEN);
   const expected = Buffer.from(hash, 'hex');
-  return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  return (
+    candidate.length === expected.length && timingSafeEqual(candidate, expected)
+  );
 }
 
 export function validatePasswordLength(password: string): boolean {
   return password.length >= 3 && password.length <= 20;
 }
 
+import {
+  getTeacherCredential,
+  setTeacherPasswordHash,
+  ensureTeacherCredentialSeed,
+  type Db,
+} from '../db/repo';
+
+export interface TeacherEnv {
+  TEACHER_PASSWORD?: string;
+  MASTER_PASSWORD?: string;
+}
+
 export function verifyTeacherPassword(
-  env: { TEACHER_PASSWORD?: string; MASTER_PASSWORD?: string },
+  db: Db,
+  env: TeacherEnv,
   input: string,
 ): boolean {
   if (!input) return false;
   if (env.MASTER_PASSWORD && input === env.MASTER_PASSWORD) return true;
-  if (env.TEACHER_PASSWORD && input === env.TEACHER_PASSWORD) return true;
-  return false;
+  ensureTeacherCredentialSeed(db, env.TEACHER_PASSWORD, hashPassword);
+  const row = getTeacherCredential(db);
+  return row?.passwordHash ? verifyPassword(input, row.passwordHash) : false;
+}
+
+export type ChangeTeacherPasswordResult =
+  | { ok: true }
+  | { ok: false; reason: 'wrong_current' | 'invalid_new' };
+
+export function changeTeacherPassword(
+  db: Db,
+  env: TeacherEnv,
+  current: string,
+  next: string,
+): ChangeTeacherPasswordResult {
+  ensureTeacherCredentialSeed(db, env.TEACHER_PASSWORD, hashPassword);
+  const row = getTeacherCredential(db);
+  const stored = row?.passwordHash;
+  if (!stored || !verifyPassword(current, stored)) {
+    return { ok: false, reason: 'wrong_current' };
+  }
+  if (!validatePasswordLength(next)) {
+    return { ok: false, reason: 'invalid_new' };
+  }
+  setTeacherPasswordHash(db, hashPassword(next));
+  return { ok: true };
 }

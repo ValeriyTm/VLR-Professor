@@ -62,6 +62,11 @@ describe('registerIpcHandlers', () => {
       'db:results:listByStudent',
       'db:results:listAll',
       'auth:verifyTeacherPassword',
+      'auth:changeTeacherPassword',
+      'files:pickXlsx',
+      'files:saveXlsx',
+      'questions:importFile',
+      'questions:downloadTemplate',
       'auth:setStudentPassword',
       'auth:verifyStudentPassword',
       'auth:resetStudentPassword',
@@ -82,6 +87,65 @@ describe('registerIpcHandlers', () => {
     expect(await Promise.resolve(verify(null, 'bad'))).toBe(false);
   });
 
+  it('auth:changeTeacherPassword через handler', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, {
+      db,
+      env: { TEACHER_PASSWORD: 't1', MASTER_PASSWORD: 'm1' },
+    });
+    const change = handlers.get('auth:changeTeacherPassword')!;
+    const res = await Promise.resolve(
+      change(null, { current: 't1', next: 'newpass1' }),
+    );
+    expect(res).toEqual({ ok: true });
+    const verify = handlers.get('auth:verifyTeacherPassword')!;
+    expect(await Promise.resolve(verify(null, 'newpass1'))).toBe(true);
+    expect(await Promise.resolve(verify(null, 't1'))).toBe(false);
+    // master как текущий — отказ
+    const res2 = await Promise.resolve(
+      change(null, { current: 'm1', next: 'other123' }),
+    );
+    expect(res2).toEqual({ ok: false, reason: 'wrong_current' });
+  });
+
+  it('files/questions каналы с замоканными диалогами', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, {
+      db,
+      env: {},
+      files: {
+        pickXlsx: async () => '/tmp/file.xlsx',
+        saveXlsx: async () => '/tmp/out.xlsx',
+      },
+    });
+    expect(await Promise.resolve(handlers.get('files:pickXlsx')!(null))).toBe(
+      '/tmp/file.xlsx',
+    );
+    expect(
+      await Promise.resolve(handlers.get('files:saveXlsx')!(null, 'tpl.xlsx')),
+    ).toBe('/tmp/out.xlsx');
+    // без files deps — null
+    const { ipc: ipc2, handlers: h2 } = createFakeIpc();
+    registerIpcHandlers(ipc2, { db, env: {} });
+    expect(await Promise.resolve(h2.get('files:pickXlsx')!(null))).toBeNull();
+  });
+
+  it('questions:importFile на реальном xlsx', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const writeXlsxFile = (await import('write-excel-file/node')).default;
+    const { QUESTIONS_HEADER } = await import('../main/xlsx/questions');
+    const file = path.join(dir, 'q.xlsx');
+    await writeXlsxFile([
+      [...QUESTIONS_HEADER],
+      ['Г1', 'Вопрос?', 'a', 'b', 'c', 'd', 1],
+    ]).toFile(file);
+    const res = (await Promise.resolve(
+      handlers.get('questions:importFile')!(null, file),
+    )) as { loaded: number };
+    expect(res.loaded).toBe(1);
+  });
+
   it('auth:setStudentPassword + verifyStudentPassword round-trip', async () => {
     const handlers = setup();
     // add a student via handler
@@ -95,15 +159,25 @@ describe('registerIpcHandlers', () => {
 
     const setPw = handlers.get('auth:setStudentPassword')!;
     // too short -> false
-    expect(await Promise.resolve(setPw(null, { studentId: id, password: 'ab' }))).toBe(false);
-    expect(await Promise.resolve(setPw(null, { studentId: id, password: 'abc' }))).toBe(true);
+    expect(
+      await Promise.resolve(setPw(null, { studentId: id, password: 'ab' })),
+    ).toBe(false);
+    expect(
+      await Promise.resolve(setPw(null, { studentId: id, password: 'abc' })),
+    ).toBe(true);
 
     const verify = handlers.get('auth:verifyStudentPassword')!;
-    expect(await Promise.resolve(verify(null, { studentId: id, password: 'abc' }))).toBe('ok');
-    expect(await Promise.resolve(verify(null, { studentId: id, password: 'xxx' }))).toBe('wrong');
+    expect(
+      await Promise.resolve(verify(null, { studentId: id, password: 'abc' })),
+    ).toBe('ok');
+    expect(
+      await Promise.resolve(verify(null, { studentId: id, password: 'xxx' })),
+    ).toBe('wrong');
 
     const reset = handlers.get('auth:resetStudentPassword')!;
     await reset(null, id);
-    expect(await Promise.resolve(verify(null, { studentId: id, password: 'abc' }))).toBe('no_password');
+    expect(
+      await Promise.resolve(verify(null, { studentId: id, password: 'abc' })),
+    ).toBe('no_password');
   });
 });

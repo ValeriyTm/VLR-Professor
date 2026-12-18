@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog } from 'electron';
 import path from 'node:path';
 import started from 'electron-squirrel-startup';
 import { loadEnvFile } from './env';
@@ -35,8 +35,29 @@ const createWindow = () => {
   }
 };
 
+const XLSX_FILTERS = [{ name: 'Excel', extensions: ['xlsx'] }];
+
 app.whenReady().then(() => {
-  registerIpcHandlers(ipcMain, { db, env });
+  registerIpcHandlers(ipcMain, {
+    db,
+    env,
+    files: {
+      pickXlsx: async () => {
+        const r = await dialog.showOpenDialog({
+          properties: ['openFile'],
+          filters: XLSX_FILTERS,
+        });
+        return r.canceled ? null : (r.filePaths[0] ?? null);
+      },
+      saveXlsx: async (defaultName) => {
+        const r = await dialog.showSaveDialog({
+          defaultPath: defaultName,
+          filters: XLSX_FILTERS,
+        });
+        return r.canceled ? null : (r.filePath ?? null);
+      },
+    },
+  });
   createWindow();
 
   app.on('activate', () => {

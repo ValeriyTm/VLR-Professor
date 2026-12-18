@@ -26,17 +26,30 @@ import {
   verifyPassword,
   validatePasswordLength,
   verifyTeacherPassword,
+  changeTeacherPassword,
 } from '../auth/passwords';
+import { importQuestionsFile, writeQuestionsTemplate } from '../xlsx/import';
 import { z } from 'zod';
+
+export interface FileDialogs {
+  pickXlsx(): Promise<string | null>;
+  saveXlsx(defaultName: string): Promise<string | null>;
+}
 
 export interface IpcDeps {
   db: Db;
   env: { TEACHER_PASSWORD?: string; MASTER_PASSWORD?: string };
+  files?: FileDialogs;
 }
 
 const studentPasswordSchema = z.object({
   studentId: z.number().int().positive(),
   password: z.string(),
+});
+
+const changeTeacherPasswordSchema = z.object({
+  current: z.string(),
+  next: z.string(),
 });
 
 export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
@@ -60,8 +73,10 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   ipc.handle('db:students:list', () => listStudents(db));
   ipc.handle('db:students:get', (_e, id: number) => getStudent(db, id));
   ipc.handle('db:students:delete', (_e, id: number) => deleteStudent(db, id));
-  ipc.handle('db:students:setPasswordHash', (_e, id: number, hash: string | null) =>
-    setStudentPasswordHash(db, id, hash),
+  ipc.handle(
+    'db:students:setPasswordHash',
+    (_e, id: number, hash: string | null) =>
+      setStudentPasswordHash(db, id, hash),
   );
 
   // settings
@@ -83,10 +98,28 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   );
   ipc.handle('db:results:listAll', () => listAllExamResults(db));
 
+  // files & question import
+  ipc.handle('files:pickXlsx', () => deps.files?.pickXlsx() ?? null);
+  ipc.handle(
+    'files:saveXlsx',
+    (_e, defaultName: string) =>
+      deps.files?.saveXlsx(String(defaultName ?? 'questions.xlsx')) ?? null,
+  );
+  ipc.handle('questions:importFile', (_e, path: string) =>
+    importQuestionsFile(String(path), db),
+  );
+  ipc.handle('questions:downloadTemplate', (_e, path: string) =>
+    writeQuestionsTemplate(String(path)),
+  );
+
   // auth
   ipc.handle('auth:verifyTeacherPassword', (_e, input: string) =>
-    verifyTeacherPassword(env, String(input ?? '')),
+    verifyTeacherPassword(db, env, String(input ?? '')),
   );
+  ipc.handle('auth:changeTeacherPassword', (_e, payload: unknown) => {
+    const { current, next } = changeTeacherPasswordSchema.parse(payload);
+    return changeTeacherPassword(db, env, current, next);
+  });
   ipc.handle('auth:setStudentPassword', (_e, payload: unknown) => {
     const { studentId, password } = studentPasswordSchema.parse(payload);
     if (!validatePasswordLength(password)) return false;
@@ -97,7 +130,9 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
     const student = getStudent(db, studentId);
     if (!student) return 'wrong' as const;
     if (!student.passwordHash) return 'no_password' as const;
-    return verifyPassword(password, student.passwordHash) ? ('ok' as const) : ('wrong' as const);
+    return verifyPassword(password, student.passwordHash)
+      ? ('ok' as const)
+      : ('wrong' as const);
   });
   ipc.handle('auth:resetStudentPassword', (_e, studentId: number) =>
     setStudentPasswordHash(db, studentId, null),

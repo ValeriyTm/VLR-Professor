@@ -33,9 +33,23 @@ const api: AppApi = {
     },
   },
 
+  files: {
+    pickXlsx: () => ipcRenderer.invoke('files:pickXlsx'),
+    saveXlsx: (defaultName) =>
+      ipcRenderer.invoke('files:saveXlsx', defaultName),
+  },
+
+  questions: {
+    importFile: (path) => ipcRenderer.invoke('questions:importFile', path),
+    downloadTemplate: (path) =>
+      ipcRenderer.invoke('questions:downloadTemplate', path),
+  },
+
   auth: {
     verifyTeacherPassword: (input) =>
       ipcRenderer.invoke('auth:verifyTeacherPassword', input),
+    changeTeacherPassword: (input) =>
+      ipcRenderer.invoke('auth:changeTeacherPassword', input),
     setStudentPassword: (studentId, password) =>
       ipcRenderer.invoke('auth:setStudentPassword', { studentId, password }),
     verifyStudentPassword: (studentId, password) =>

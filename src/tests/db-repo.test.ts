@@ -21,7 +21,9 @@ import {
 } from '../main/db/repo';
 import { examResults } from '../main/db/schema';
 
-const q = (over: Partial<Parameters<typeof replaceAllQuestions>[1][number]> = {}) => ({
+const q = (
+  over: Partial<Parameters<typeof replaceAllQuestions>[1][number]> = {},
+) => ({
   chapter: 'Глава 1',
   text: 'Вопрос?',
   optionA: 'A',
@@ -60,9 +62,24 @@ describe('db repositories', () => {
 
   it('deduplicates students by ФИО+группа', () => {
     const rows = [
-      { groupName: 'G1', surname: 'Иванов', name: 'Иван', patronymic: 'Иванович' },
-      { groupName: 'G1', surname: 'Иванов', name: 'Иван', patronymic: 'Иванович' },
-      { groupName: 'G2', surname: 'Иванов', name: 'Иван', patronymic: 'Иванович' },
+      {
+        groupName: 'G1',
+        surname: 'Иванов',
+        name: 'Иван',
+        patronymic: 'Иванович',
+      },
+      {
+        groupName: 'G1',
+        surname: 'Иванов',
+        name: 'Иван',
+        patronymic: 'Иванович',
+      },
+      {
+        groupName: 'G2',
+        surname: 'Иванов',
+        name: 'Иван',
+        patronymic: 'Иванович',
+      },
     ];
     const res = addStudents(db, rows);
     expect(res).toEqual({ added: 2, duplicates: 1 });
@@ -71,7 +88,12 @@ describe('db repositories', () => {
 
   it('deletes students and updates password hash', () => {
     addStudents(db, [
-      { groupName: 'G1', surname: 'Петров', name: 'Пётр', patronymic: 'Петрович' },
+      {
+        groupName: 'G1',
+        surname: 'Петров',
+        name: 'Пётр',
+        patronymic: 'Петрович',
+      },
     ]);
     const s = listStudents(db)[0];
     expect(setStudentPasswordHash(db, s.id, 'salt:hash')).toBe(true);
@@ -85,21 +107,38 @@ describe('db repositories', () => {
     expect(getExamSettings(db)?.questionCount).toBe(10);
     setExamSettings(db, { questionCount: 15, timeLimitMin: 45 });
     expect(getExamSettings(db)?.questionCount).toBe(15);
-    expect(() => setExamSettings(db, { questionCount: 100, timeLimitMin: 45 })).toThrow();
-    expect(() => setExamSettings(db, { questionCount: 10, timeLimitMin: 5 })).toThrow();
+    expect(() =>
+      setExamSettings(db, { questionCount: 100, timeLimitMin: 45 }),
+    ).toThrow();
+    expect(() =>
+      setExamSettings(db, { questionCount: 10, timeLimitMin: 5 }),
+    ).toThrow();
   });
 
   it('validates thresholds strictly descending', () => {
-    setGradeThresholds(db, { grade5Percent: 80, grade4Percent: 60, grade3Percent: 40 });
+    setGradeThresholds(db, {
+      grade5Percent: 80,
+      grade4Percent: 60,
+      grade3Percent: 40,
+    });
     expect(getGradeThresholds(db)?.grade5Percent).toBe(80);
     expect(() =>
-      setGradeThresholds(db, { grade5Percent: 50, grade4Percent: 60, grade3Percent: 40 }),
+      setGradeThresholds(db, {
+        grade5Percent: 50,
+        grade4Percent: 60,
+        grade3Percent: 40,
+      }),
     ).toThrow();
   });
 
   it('stores exam result with student snapshot and lists by student', () => {
     addStudents(db, [
-      { groupName: 'G1', surname: 'Сидоров', name: 'Сидор', patronymic: 'Сидорович' },
+      {
+        groupName: 'G1',
+        surname: 'Сидоров',
+        name: 'Сидор',
+        patronymic: 'Сидорович',
+      },
     ]);
     const s = listStudents(db)[0];
     const id = insertExamResult(db, {

@@ -36,6 +36,12 @@ CREATE TABLE IF NOT EXISTS grade_thresholds (
   grade_3_percent INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS teacher_credentials (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  password_hash TEXT,
+  updated_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS exam_results (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   student_id INTEGER NOT NULL,

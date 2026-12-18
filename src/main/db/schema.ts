@@ -49,6 +49,12 @@ export const gradeThresholds = sqliteTable('grade_thresholds', {
   grade3Percent: integer('grade_3_percent').notNull(),
 });
 
+export const teacherCredentials = sqliteTable('teacher_credentials', {
+  id: integer('id').primaryKey(),
+  passwordHash: text('password_hash'),
+  updatedAt: text('updated_at').notNull(),
+});
+
 export const examResults = sqliteTable('exam_results', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   studentId: integer('student_id').notNull(),

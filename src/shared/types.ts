@@ -8,6 +8,10 @@ export interface QuestionInput {
   correctAnswer: number;
 }
 
+export interface QuestionRecord extends QuestionInput {
+  id: number;
+}
+
 export interface StudentInput {
   groupName: string;
   surname: string;
@@ -35,6 +39,20 @@ export interface ExamResultInput {
   createdAt: string;
 }
 
+export interface SkippedRow {
+  row: number;
+  reason: string;
+}
+
+export interface QuestionsImportResult {
+  loaded: number;
+  skipped: SkippedRow[];
+}
+
+export type ChangeTeacherPasswordResult =
+  | { ok: true }
+  | { ok: false; reason: 'wrong_current' | 'invalid_new' };
+
 export interface StudentRecord extends StudentInput {
   id: number;
   passwordHash: string | null;
@@ -46,7 +64,7 @@ export interface AppApi {
   db: {
     questions: {
       replaceAll(rows: QuestionInput[]): Promise<void>;
-      list(chapter?: string): Promise<unknown[]>;
+      list(chapter?: string): Promise<QuestionRecord[]>;
       chapters(): Promise<string[]>;
     };
     students: {
@@ -60,7 +78,9 @@ export interface AppApi {
       getExam(): Promise<ExamSettings | undefined>;
       setExam(input: ExamSettings): Promise<ExamSettings | undefined>;
       getThresholds(): Promise<GradeThresholds | undefined>;
-      setThresholds(input: GradeThresholds): Promise<GradeThresholds | undefined>;
+      setThresholds(
+        input: GradeThresholds,
+      ): Promise<GradeThresholds | undefined>;
     };
     results: {
       add(input: ExamResultInput): Promise<number>;
@@ -69,8 +89,22 @@ export interface AppApi {
     };
   };
 
+  files: {
+    pickXlsx(): Promise<string | null>;
+    saveXlsx(defaultName: string): Promise<string | null>;
+  };
+
+  questions: {
+    importFile(path: string): Promise<QuestionsImportResult>;
+    downloadTemplate(path: string): Promise<void>;
+  };
+
   auth: {
     verifyTeacherPassword(input: string): Promise<boolean>;
+    changeTeacherPassword(input: {
+      current: string;
+      next: string;
+    }): Promise<ChangeTeacherPasswordResult>;
     setStudentPassword(studentId: number, password: string): Promise<boolean>;
     verifyStudentPassword(
       studentId: number,
@@ -85,5 +119,3 @@ declare global {
     api: AppApi;
   }
 }
-
-export {};

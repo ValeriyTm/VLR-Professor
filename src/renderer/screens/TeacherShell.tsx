@@ -1,0 +1,61 @@
+import { useState } from 'react';
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from '@/renderer/components/ui/tabs';
+import { Button } from '@/renderer/components/ui/button';
+import QuestionsBank from '@/renderer/components/question-bank/QuestionsBank';
+import ChangePasswordDialog from '@/renderer/components/teacher/ChangePasswordDialog';
+
+export default function TeacherShell({ onLogout }: { onLogout: () => void }) {
+  const [tab, setTab] = useState('questions');
+  const [pwOpen, setPwOpen] = useState(false);
+
+  return (
+    <div className="flex h-screen w-full flex-col">
+      <header className="flex items-center justify-between border-b border-border px-6 py-3">
+        <h1 className="text-xl font-bold">VLR Professor — преподаватель</h1>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setPwOpen(true)}>
+            Сменить пароль
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onLogout}>
+            Выйти из аккаунта
+          </Button>
+        </div>
+      </header>
+      <Tabs
+        value={tab}
+        onValueChange={setTab}
+        className="flex flex-1 flex-col px-6 pt-4"
+      >
+        <TabsList>
+          <TabsTrigger value="students">Студенты</TabsTrigger>
+          <TabsTrigger value="questions">Банк вопросов</TabsTrigger>
+          <TabsTrigger value="exam">Экзамен: параметры</TabsTrigger>
+        </TabsList>
+        <TabsContent value="students" className="pt-6">
+          <Placeholder label="Студенты" />
+        </TabsContent>
+        <TabsContent value="questions" className="flex-1 overflow-auto pt-6">
+          <QuestionsBank />
+        </TabsContent>
+        <TabsContent value="exam" className="pt-6">
+          <Placeholder label="Экзамен: параметры" />
+        </TabsContent>
+      </Tabs>
+      <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
+    </div>
+  );
+}
+
+function Placeholder({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 py-16 text-muted-foreground">
+      <p className="text-lg">{label}</p>
+      <p className="text-sm">Раздел в разработке</p>
+    </div>
+  );
+}

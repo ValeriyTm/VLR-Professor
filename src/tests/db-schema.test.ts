@@ -53,7 +53,9 @@ describe('initDatabase', () => {
     expect((settings[0] as { question_count: number }).question_count).toBe(10);
     expect((settings[0] as { time_limit_min: number }).time_limit_min).toBe(30);
     expect(thresholds).toHaveLength(1);
-    expect((thresholds[0] as { grade_5_percent: number }).grade_5_percent).toBe(90);
+    expect((thresholds[0] as { grade_5_percent: number }).grade_5_percent).toBe(
+      90,
+    );
   });
 
   it('is idempotent and keeps existing settings', () => {
@@ -63,7 +65,9 @@ describe('initDatabase', () => {
     raw.close();
     initDatabase(dbPath);
     const check = new Database(dbPath, { readonly: true });
-    const row = check.prepare('SELECT question_count FROM exam_settings').get() as {
+    const row = check
+      .prepare('SELECT question_count FROM exam_settings')
+      .get() as {
       question_count: number;
     };
     check.close();
@@ -89,9 +93,9 @@ describe('initDatabase', () => {
   it('exam_results references students and stores snapshot ФИО', () => {
     initDatabase(dbPath);
     const raw = new Database(dbPath);
-    const cols = raw
-      .prepare('PRAGMA table_info(exam_results)')
-      .all() as { name: string }[];
+    const cols = raw.prepare('PRAGMA table_info(exam_results)').all() as {
+      name: string;
+    }[];
     const names = cols.map((c) => c.name);
     for (const c of [
       'student_id',

@@ -176,65 +176,65 @@ SQLite через Drizzle ORM. Файл `vlr-professor.db` в
 
 ### `questions`
 
-| Колонка        | Тип     | Описание                                  |
-|----------------|---------|-------------------------------------------|
-| id             | integer PK |                                        |
-| chapter        | text    | «Глава»                                   |
-| text           | text    | текст вопроса                             |
-| option_a       | text    | вариант A                                |
-| option_b       | text    | вариант B                                |
-| option_c       | text    | вариант C                                |
-| option_d       | text    | вариант D                                |
-| correct_answer | integer | 1–4 (A–D)                                 |
+| Колонка        | Тип        | Описание      |
+| -------------- | ---------- | ------------- |
+| id             | integer PK |               |
+| chapter        | text       | «Глава»       |
+| text           | text       | текст вопроса |
+| option_a       | text       | вариант A     |
+| option_b       | text       | вариант B     |
+| option_c       | text       | вариант C     |
+| option_d       | text       | вариант D     |
+| correct_answer | integer    | 1–4 (A–D)     |
 
 ### `students`
 
-| Колонка        | Тип     | Описание                                  |
-|----------------|---------|-------------------------------------------|
-| id             | integer PK |                                        |
-| group_name     | text    | группа                                    |
-| surname        | text    | фамилия                                   |
-| name           | text    | имя                                       |
-| patronymic     | text    | отчество                                  |
-| password_hash  | text NULL | scrypt-хэш; NULL = пароль не задан        |
+| Колонка       | Тип        | Описание                           |
+| ------------- | ---------- | ---------------------------------- |
+| id            | integer PK |                                    |
+| group_name    | text       | группа                             |
+| surname       | text       | фамилия                            |
+| name          | text       | имя                                |
+| patronymic    | text       | отчество                           |
+| password_hash | text NULL  | scrypt-хэш; NULL = пароль не задан |
 
 Уникальность: полное совпадение (group_name, surname, name, patronymic).
 
 ### `exam_settings`
 
-| Колонка         | Тип     | Описание                        |
-|-----------------|---------|---------------------------------|
-| id              | integer PK |                             |
-| question_count  | integer | 5–30, default 10                |
-| time_limit_min  | integer | 10–60, default 30               |
+| Колонка        | Тип        | Описание          |
+| -------------- | ---------- | ----------------- |
+| id             | integer PK |                   |
+| question_count | integer    | 5–30, default 10  |
+| time_limit_min | integer    | 10–60, default 30 |
 
 ### `grade_thresholds`
 
-| Колонка          | Тип     | Описание                        |
-|------------------|---------|---------------------------------|
-| id               | integer PK |                             |
-| grade_5_percent  | integer | мин. % для «5»                  |
-| grade_4_percent  | integer | мин. % для «4»                  |
-| grade_3_percent  | integer | мин. % для «3»                  |
+| Колонка         | Тип        | Описание       |
+| --------------- | ---------- | -------------- |
+| id              | integer PK |                |
+| grade_5_percent | integer    | мин. % для «5» |
+| grade_4_percent | integer    | мин. % для «4» |
+| grade_3_percent | integer    | мин. % для «3» |
 
 Валидация: значения в диапазоне 0–100 и строго по убыванию (5 > 4 > 3).
 Дефолты: 90 / 75 / 60.
 
 ### `exam_results`
 
-| Колонка       | Тип     | Описание                                        |
-|---------------|---------|-------------------------------------------------|
-| id            | integer PK |                                             |
-| student_id    | integer | ссылка на students (мягкая, без FK — результаты переживают удаление студента) |
-| group_name    | text    | снапшот группы на момент сдачи                  |
-| surname       | text    | снапшот фамилии                                 |
-| name          | text    | снапшот имени                                   |
-| patronymic    | text    | снапшот отчества                                |
-| score         | integer | процент верных, `ceil(верные/всего*100)` (0–100)|
-| grade         | text NULL | '5' \| '4' \| '3' \| '2'; NULL для left/cheated |
-| status        | text    | 'passed' \| 'failed' \| 'left' \| 'cheated'      |
-| questions_json| text    | JSON-снапшот вопросов экзамена и ответов студента |
-| created_at    | text    | дата/время сдачи                                 |
+| Колонка        | Тип        | Описание                                                                      |
+| -------------- | ---------- | ----------------------------------------------------------------------------- |
+| id             | integer PK |                                                                               |
+| student_id     | integer    | ссылка на students (мягкая, без FK — результаты переживают удаление студента) |
+| group_name     | text       | снапшот группы на момент сдачи                                                |
+| surname        | text       | снапшот фамилии                                                               |
+| name           | text       | снапшот имени                                                                 |
+| patronymic     | text       | снапшот отчества                                                              |
+| score          | integer    | процент верных, `ceil(верные/всего*100)` (0–100)                              |
+| grade          | text NULL  | '5' \| '4' \| '3' \| '2'; NULL для left/cheated                               |
+| status         | text       | 'passed' \| 'failed' \| 'left' \| 'cheated'                                   |
+| questions_json | text       | JSON-снапшот вопросов экзамена и ответов студента                             |
+| created_at     | text       | дата/время сдачи                                                              |
 
 Маппинг статусов для UI статистики:
 

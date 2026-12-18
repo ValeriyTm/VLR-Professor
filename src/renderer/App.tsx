@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Toaster } from 'sonner';
 import logo from '../../logo.png';
 import { Button } from './components/ui/button';
+import TeacherLogin from './screens/TeacherLogin';
+import TeacherShell from './screens/TeacherShell';
 
-type Screen = 'splash' | 'menu' | 'student' | 'teacher';
+type Screen = 'splash' | 'menu' | 'student' | 'teacherLogin' | 'teacher';
 
 const SPLASH_MS = 1500;
 
@@ -27,7 +29,11 @@ export default function App() {
     <div className="min-h-screen w-full bg-background text-foreground">
       {screen === 'splash' && (
         <div className="flex h-screen w-full items-center justify-center">
-          <img src={logo} alt="VLR Professor" className="max-h-[60vh] max-w-[80vw]" />
+          <img
+            src={logo}
+            alt="VLR Professor"
+            className="max-h-[60vh] max-w-[80vw]"
+          />
         </div>
       )}
 
@@ -45,7 +51,7 @@ export default function App() {
             <Button
               variant="secondary"
               className="w-64 text-lg"
-              onClick={() => setScreen('teacher')}
+              onClick={() => setScreen('teacherLogin')}
             >
               Преподаватель
             </Button>
@@ -56,8 +62,14 @@ export default function App() {
       {screen === 'student' && (
         <Placeholder title="Студент" onBack={() => setScreen('menu')} />
       )}
+      {screen === 'teacherLogin' && (
+        <TeacherLogin
+          onLogin={() => setScreen('teacher')}
+          onBack={() => setScreen('menu')}
+        />
+      )}
       {screen === 'teacher' && (
-        <Placeholder title="Преподаватель" onBack={() => setScreen('menu')} />
+        <TeacherShell onLogout={() => setScreen('menu')} />
       )}
 
       <Toaster theme="dark" />
