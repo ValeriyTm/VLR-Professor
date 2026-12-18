@@ -44,9 +44,9 @@ parse → `addStudents(db, valid)` → `{added, duplicates, skipped}`.
 `src/main/xlsx/export.ts`: `exportRowsXlsx(path, header, rows)` —
 обобщённая запись (переиспользуется и для будущих выгрузок).
 `results:exportXlsx(path)` в IPC: `listAllExamResults(db)` →
-заголовки = имена колонок БД (`id, student_id, group_name, surname,
-name, patronymic, score, grade, status, questions_json, created_at`),
-строки — значения как есть. Фильтры UI на экспорт не влияют
+заголовки — русские подписи колонок `exam_results` (ID, ID студента,
+Группа, Фамилия, Имя, Отчество, Баллы (%), Оценка, Статус,
+Вопросы (JSON), Дата), строки — значения как есть. Фильтры UI на экспорт не влияют
 (требование: «все колонки из БД»).
 
 ### D3. Статистика — агрегация на клиенте

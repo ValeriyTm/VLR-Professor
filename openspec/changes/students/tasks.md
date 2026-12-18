@@ -48,11 +48,11 @@ header, rows)` — обобщённая запись; `results:exportXlsx`
 
 ## 4. Live-проверка и завершение
 
-- [ ] 4.1 [review] `npm start`: загрузка xlsx студентов
+- [x] 4.1 [review] `npm start`: загрузка xlsx студентов
       (валидные+дубли+пустые), список, удаление с отменой/подтверждением,
       сброс пароля, статистика (попытки из БД; если пусто —
       сгенерировать тестовые результаты через IPC или БД),
       фильтры, экспорт xlsx, шаблон.
-- [ ] 4.2 [review] `npx vitest run` + `npm run typecheck` +
+- [x] 4.2 [review] `npx vitest run` + `npm run typecheck` +
       `npm run lint` зелёные; `openspec validate students --strict`
       валиден.

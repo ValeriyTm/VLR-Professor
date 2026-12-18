@@ -178,17 +178,17 @@ describe('registerIpcHandlers', () => {
     await Promise.resolve(handlers.get('results:exportXlsx')!(null, file));
     const sheet = await readSheet(file);
     expect(sheet[0].map(String)).toEqual([
-      'id',
-      'student_id',
-      'group_name',
-      'surname',
-      'name',
-      'patronymic',
-      'score',
-      'grade',
-      'status',
-      'questions_json',
-      'created_at',
+      'ID',
+      'ID студента',
+      'Группа',
+      'Фамилия',
+      'Имя',
+      'Отчество',
+      'Баллы (%)',
+      'Оценка',
+      'Статус',
+      'Вопросы (JSON)',
+      'Дата',
     ]);
     expect(sheet).toHaveLength(1); // только заголовок — результатов нет
   });
