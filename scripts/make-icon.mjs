@@ -19,7 +19,7 @@ for (const size of SIZES) {
   const canvas = new Jimp({
     width: size,
     height: size,
-    color: 0x000000ff,
+    color: 0x00000000,
   });
   canvas.composite(
     img,
