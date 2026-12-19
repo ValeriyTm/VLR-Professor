@@ -32,7 +32,7 @@ export default function TeacherLogin({
   };
 
   return (
-    <div className="flex h-screen w-full flex-col items-center justify-center gap-8">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-8">
       <img src={logo} alt="VLR Professor" className="h-24 w-auto" />
       <h2 className="text-2xl font-semibold">Вход для преподавателя</h2>
       <div className="flex w-80 flex-col gap-2">

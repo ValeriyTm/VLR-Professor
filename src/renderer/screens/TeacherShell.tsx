@@ -16,7 +16,7 @@ export default function TeacherShell({ onLogout }: { onLogout: () => void }) {
   const [pwOpen, setPwOpen] = useState(false);
 
   return (
-    <div className="flex h-screen w-full flex-col">
+    <div className="flex h-full w-full flex-col">
       <header className="flex items-center justify-between border-b border-border px-6 py-3">
         <h1 className="text-xl font-bold">VLR Professor — преподаватель</h1>
         <div className="flex gap-2">

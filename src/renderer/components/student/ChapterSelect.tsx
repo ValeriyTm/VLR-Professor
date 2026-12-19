@@ -26,7 +26,7 @@ export default function ChapterSelect({
   }, []);
 
   return (
-    <div className="flex h-screen w-full flex-col items-center justify-center gap-6">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-6">
       <Card className="w-full max-w-lg">
         <CardHeader>
           <CardTitle>Практика — выбор главы</CardTitle>

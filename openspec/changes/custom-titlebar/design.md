@@ -6,7 +6,7 @@
 фон). UI — React в `src/renderer`, общий каркас `App.tsx`. IPC-слой:
 `src/main/ipc/index.ts` (zod-валидация), `src/preload/preload.ts`
 (contextBridge → `window.api`), типы в `src/shared/types.ts`.
- Anti-cheat: `mainWindow.on('close')` → `preventDefault` +
+Anti-cheat: `mainWindow.on('close')` → `preventDefault` +
 `exam:antiCheatEvent`, если `examStore.hasActiveExam()`.
 
 ## Goals / Non-Goals
@@ -87,8 +87,7 @@ design-system, «О программе» — текстовая кнопка и�
 ## Risks / Trade-offs
 
 - [resize за края может пропасть при `titleBarStyle: 'hidden'] →
-  Проверяется вживую при apply; fallback — `titleBarOverlay` или
-  `frame: true` + `titleBarStyle: 'default'` с кастомным CSS у
+Проверяется вживую при apply; fallback — `titleBarOverlay`или`frame: true`+`titleBarStyle: 'default'` с кастомным CSS у
   верха окна. Приемлемо: MVP-десктоп, окно можно двигать/сворачивать.
 - [«Обновить» во время экзамена] → Кнопка disable-ится по состоянию
   экрана теста в renderer; main не дублирует проверку (IPC reload

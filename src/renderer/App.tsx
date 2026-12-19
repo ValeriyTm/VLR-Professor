@@ -6,6 +6,7 @@ import TeacherLogin from './screens/TeacherLogin';
 import TeacherShell from './screens/TeacherShell';
 import StudentLogin from './screens/StudentLogin';
 import StudentShell from './screens/StudentShell';
+import Titlebar from './components/Titlebar';
 import type { StudentRecord } from '../shared/types';
 
 type Screen =
@@ -44,68 +45,71 @@ export default function App() {
   }, [screen]);
 
   return (
-    <div className="min-h-screen w-full bg-background text-foreground">
-      {screen === 'splash' && (
-        <div className="flex h-screen w-full items-center justify-center">
-          <img
-            src={logo}
-            alt="VLR Professor"
-            className={`max-h-[60vh] max-w-[80vw] transition-opacity duration-500 ${logoVisible ? 'opacity-100' : 'opacity-0'}`}
-          />
-        </div>
-      )}
-
-      {screen === 'menu' && (
-        <div className="flex h-screen w-full flex-col items-center justify-center gap-8">
-          <h1 className="text-4xl font-bold tracking-wide">VLR Professor</h1>
-          <div className="flex flex-col gap-4">
-            <Button
-              variant="default"
-              className="w-64 text-lg"
-              onClick={() => setScreen('studentLogin')}
-            >
-              Студент
-            </Button>
-            <Button
-              variant="secondary"
-              className="w-64 text-lg"
-              onClick={() => setScreen('teacherLogin')}
-            >
-              Преподаватель
-            </Button>
+    <div className="flex h-screen w-full flex-col bg-background text-foreground">
+      <Titlebar />
+      <div className="flex min-h-0 flex-1 flex-col">
+        {screen === 'splash' && (
+          <div className="flex h-full w-full items-center justify-center">
+            <img
+              src={logo}
+              alt="VLR Professor"
+              className={`max-h-[60vh] max-w-[80vw] transition-opacity duration-500 ${logoVisible ? 'opacity-100' : 'opacity-0'}`}
+            />
           </div>
-        </div>
-      )}
+        )}
 
-      {screen === 'studentLogin' && (
-        <StudentLogin
-          onLogin={(s) => {
-            setStudent(s);
-            setScreen('student');
-          }}
-          onBack={() => setScreen('menu')}
-        />
-      )}
-      {screen === 'student' && student && (
-        <StudentShell
-          student={student}
-          onLogout={() => {
-            setStudent(null);
-            setScreen('menu');
-          }}
-        />
-      )}
-      {screen === 'teacherLogin' && (
-        <TeacherLogin
-          onLogin={() => setScreen('teacher')}
-          onBack={() => setScreen('menu')}
-        />
-      )}
-      {screen === 'teacher' && (
-        <TeacherShell onLogout={() => setScreen('menu')} />
-      )}
+        {screen === 'menu' && (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-8">
+            <h1 className="text-4xl font-bold tracking-wide">VLR Professor</h1>
+            <div className="flex flex-col gap-4">
+              <Button
+                variant="default"
+                className="w-64 text-lg"
+                onClick={() => setScreen('studentLogin')}
+              >
+                Студент
+              </Button>
+              <Button
+                variant="secondary"
+                className="w-64 text-lg"
+                onClick={() => setScreen('teacherLogin')}
+              >
+                Преподаватель
+              </Button>
+            </div>
+          </div>
+        )}
 
-      <Toaster theme="dark" />
+        {screen === 'studentLogin' && (
+          <StudentLogin
+            onLogin={(s) => {
+              setStudent(s);
+              setScreen('student');
+            }}
+            onBack={() => setScreen('menu')}
+          />
+        )}
+        {screen === 'student' && student && (
+          <StudentShell
+            student={student}
+            onLogout={() => {
+              setStudent(null);
+              setScreen('menu');
+            }}
+          />
+        )}
+        {screen === 'teacherLogin' && (
+          <TeacherLogin
+            onLogin={() => setScreen('teacher')}
+            onBack={() => setScreen('menu')}
+          />
+        )}
+        {screen === 'teacher' && (
+          <TeacherShell onLogout={() => setScreen('menu')} />
+        )}
+
+        <Toaster theme="dark" />
+      </div>
     </div>
   );
 }

@@ -105,7 +105,7 @@ export default function StudentLogin({
   };
 
   return (
-    <div className="flex h-screen w-full flex-col items-center justify-center gap-6">
+    <div className="flex h-full w-full flex-col items-center justify-center gap-6">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>Вход студента</CardTitle>

@@ -116,8 +116,29 @@ export interface ViolationReport {
   finished?: SessionResult;
 }
 
+export interface AppInfo {
+  name: string;
+  version: string;
+  author: { name: string; email: string } | null;
+}
+
+export interface WindowState {
+  maximized: boolean;
+  fullscreen: boolean;
+}
+
 export interface AppApi {
   ping(): Promise<string>;
+
+  window: {
+    minimize(): Promise<void>;
+    toggleMaximize(): Promise<void>;
+    close(): Promise<void>;
+    reload(): Promise<void>;
+    toggleFullscreen(): Promise<void>;
+    appInfo(): Promise<AppInfo>;
+    onStateChange(cb: (state: WindowState) => void): () => void;
+  };
 
   db: {
     questions: {

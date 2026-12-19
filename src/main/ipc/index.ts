@@ -38,10 +38,25 @@ import {
 } from '../xlsx/export';
 import { SessionStore } from '../exam/sessions';
 import { z } from 'zod';
+import type { AppInfo } from '../../shared/types';
 
 export interface FileDialogs {
   pickXlsx(): Promise<string | null>;
   saveXlsx(defaultName: string): Promise<string | null>;
+}
+
+export interface WindowLike {
+  minimize(): void;
+  maximize(): void;
+  unmaximize(): void;
+  isMaximized(): boolean;
+  close(): void;
+  setFullScreen(fullscreen: boolean): void;
+  isFullScreen(): boolean;
+  webContents: {
+    reload(): void;
+    send(channel: string, ...args: unknown[]): void;
+  };
 }
 
 export interface IpcDeps {
@@ -49,6 +64,8 @@ export interface IpcDeps {
   env: { TEACHER_PASSWORD?: string; MASTER_PASSWORD?: string };
   files?: FileDialogs;
   examStore?: SessionStore;
+  window?: WindowLike;
+  appInfo?: AppInfo;
 }
 
 const studentPasswordSchema = z.object({
@@ -238,4 +255,23 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
     const { sessionId } = examSessionIdSchema.parse(payload);
     examStore.discard(sessionId);
   });
+
+  // window controls (custom titlebar)
+  ipc.handle('window:minimize', () => deps.window?.minimize());
+  ipc.handle('window:toggleMaximize', () => {
+    const w = deps.window;
+    if (!w) return;
+    if (w.isMaximized()) w.unmaximize();
+    else w.maximize();
+  });
+  ipc.handle('window:close', () => deps.window?.close());
+  ipc.handle('window:reload', () => {
+    if (examStore.hasActiveExam()) return;
+    deps.window?.webContents.reload();
+  });
+  ipc.handle('window:toggleFullscreen', () => {
+    const w = deps.window;
+    if (w) w.setFullScreen(!w.isFullScreen());
+  });
+  ipc.handle('app:info', () => deps.appInfo ?? null);
 }

@@ -4,6 +4,20 @@ import type { AppApi } from '../shared/types';
 const api: AppApi = {
   ping: () => ipcRenderer.invoke('ping'),
 
+  window: {
+    minimize: () => ipcRenderer.invoke('window:minimize'),
+    toggleMaximize: () => ipcRenderer.invoke('window:toggleMaximize'),
+    close: () => ipcRenderer.invoke('window:close'),
+    reload: () => ipcRenderer.invoke('window:reload'),
+    toggleFullscreen: () => ipcRenderer.invoke('window:toggleFullscreen'),
+    appInfo: () => ipcRenderer.invoke('app:info'),
+    onStateChange: (cb) => {
+      const listener = (_e: unknown, state: unknown) => cb(state as never);
+      ipcRenderer.on('window:state', listener);
+      return () => ipcRenderer.removeListener('window:state', listener);
+    },
+  },
+
   db: {
     questions: {
       replaceAll: (rows) => ipcRenderer.invoke('db:questions:replaceAll', rows),

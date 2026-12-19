@@ -78,6 +78,12 @@ describe('registerIpcHandlers', () => {
       'exam:finish',
       'exam:reportViolation',
       'exam:discard',
+      'window:minimize',
+      'window:toggleMaximize',
+      'window:close',
+      'window:reload',
+      'window:toggleFullscreen',
+      'app:info',
     ]) {
       expect(handlers.has(ch), `missing channel ${ch}`).toBe(true);
     }
@@ -459,5 +465,104 @@ describe('registerIpcHandlers', () => {
         }),
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe('window controls IPC', () => {
+  let dir: string;
+  let db: Db;
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'vlr-win-'));
+    db = createDb(path.join(dir, 'test.db'));
+  });
+
+  afterEach(() => {
+    (db as unknown as { $client: { close(): void } }).$client.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  function fakeWindow(maximized = false, fullscreen = false) {
+    const calls: string[] = [];
+    return {
+      calls,
+      window: {
+        minimize: () => calls.push('minimize'),
+        maximize: () => calls.push('maximize'),
+        unmaximize: () => calls.push('unmaximize'),
+        isMaximized: () => maximized,
+        close: () => calls.push('close'),
+        setFullScreen: (f: boolean) => calls.push(`setFullScreen:${f}`),
+        isFullScreen: () => fullscreen,
+        webContents: {
+          reload: () => calls.push('reload'),
+          send: () => {},
+        },
+      },
+    };
+  }
+
+  function setupWithWindow(win: ReturnType<typeof fakeWindow>['window']) {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, {
+      db,
+      env: {},
+      window: win,
+      appInfo: {
+        name: 'VLR Professor',
+        version: '0.1.0',
+        author: { name: 'Valeriy', email: 'tamvalera@gmail.com' },
+      },
+    });
+    return handlers;
+  }
+
+  it('window:minimize/toggleMaximize/close/reload/toggleFullscreen', async () => {
+    const fw = fakeWindow();
+    const h = setupWithWindow(fw.window);
+    await Promise.resolve(h.get('window:minimize')!(null));
+    await Promise.resolve(h.get('window:toggleMaximize')!(null));
+    await Promise.resolve(h.get('window:close')!(null));
+    await Promise.resolve(h.get('window:reload')!(null));
+    await Promise.resolve(h.get('window:toggleFullscreen')!(null));
+    expect(fw.calls).toEqual([
+      'minimize',
+      'maximize',
+      'close',
+      'reload',
+      'setFullScreen:true',
+    ]);
+  });
+
+  it('toggleMaximize разворачивает/восстанавливает по isMaximized', async () => {
+    const fw = fakeWindow(true);
+    const h = setupWithWindow(fw.window);
+    await Promise.resolve(h.get('window:toggleMaximize')!(null));
+    expect(fw.calls).toEqual(['unmaximize']);
+  });
+
+  it('toggleFullscreen выключает при активном fullscreen', async () => {
+    const fw = fakeWindow(false, true);
+    const h = setupWithWindow(fw.window);
+    await Promise.resolve(h.get('window:toggleFullscreen')!(null));
+    expect(fw.calls).toEqual(['setFullScreen:false']);
+  });
+
+  it('app:info возвращает метаданные приложения', async () => {
+    const fw = fakeWindow();
+    const h = setupWithWindow(fw.window);
+    const info = await Promise.resolve(h.get('app:info')!(null));
+    expect(info).toEqual({
+      name: 'VLR Professor',
+      version: '0.1.0',
+      author: { name: 'Valeriy', email: 'tamvalera@gmail.com' },
+    });
+  });
+
+  it('window:* без window-зависимости не падают', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    await Promise.resolve(handlers.get('window:minimize')!(null));
+    await Promise.resolve(handlers.get('window:close')!(null));
   });
 });

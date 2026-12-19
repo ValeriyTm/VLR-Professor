@@ -96,6 +96,19 @@ export default function TestScreen({
     };
   }, [isExam]);
 
+  // уведомляем titlebar об активном экзамене (блокировка «Обновить»)
+  useEffect(() => {
+    if (!isExam) return;
+    document.dispatchEvent(
+      new CustomEvent('vlr:exam-active', { detail: { active: true } }),
+    );
+    return () => {
+      document.dispatchEvent(
+        new CustomEvent('vlr:exam-active', { detail: { active: false } }),
+      );
+    };
+  }, [isExam]);
+
   // антисписывание (только экзамен)
   useEffect(() => {
     if (!isExam) return;
@@ -169,7 +182,7 @@ export default function TestScreen({
   if (!current) return null;
 
   return (
-    <div className="flex h-screen w-full flex-col">
+    <div className="flex h-full w-full flex-col">
       <header className="flex items-center justify-between border-b border-border px-6 py-3">
         <div className="flex items-center gap-4">
           {isExam && (
