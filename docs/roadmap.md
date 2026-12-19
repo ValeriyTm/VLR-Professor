@@ -40,4 +40,4 @@
 - [x] packaging — архивирован (`archive/2026-12-18-packaging`)
 - [x] custom-titlebar — архивирован (`archive/2026-12-19-custom-titlebar`)
 - [x] ci-release — архивирован (`archive/2026-12-19-ci-release`)
-- [ ] first-run-setup — предложен, не начат
+- [x] first-run-setup — архивирован (`archive/2026-12-20-first-run-setup`)
