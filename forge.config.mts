@@ -7,7 +7,7 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
 
 const config: ForgeConfig = {
   packagerConfig: {
-    name: 'vlr-professor',
+    name: 'VLR Professor',
     icon: 'build/icon.ico',
     asar: { unpack: '**/*.node' },
     // VitePlugin по умолчанию игнорирует всё, кроме /.vite; переопределяем,
@@ -33,7 +33,14 @@ const config: ForgeConfig = {
     },
   },
   rebuildConfig: {},
-  makers: [new MakerSquirrel({}), new MakerZIP({}, ['win32'])],
+  makers: [
+    new MakerSquirrel({
+      setupIcon: 'build/icon.ico',
+      authors: 'Valeriy <tamvalera@gmail.com>',
+      description: 'VLR Professor — desktop testing app',
+    }),
+    new MakerZIP({}, ['win32']),
+  ],
   plugins: [
     new VitePlugin({
       build: [
