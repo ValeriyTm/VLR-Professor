@@ -7,9 +7,10 @@ import type { Db } from '../main/db/repo';
 import {
   verifyTeacherPassword,
   changeTeacherPassword,
+  MASTER_PASSWORD,
 } from '../main/auth/passwords';
 
-const ENV = { TEACHER_PASSWORD: 'envpass123', MASTER_PASSWORD: 'master999' };
+const ENV = { TEACHER_PASSWORD: 'envpass123' };
 
 describe('teacher credentials', () => {
   let dir: string;
@@ -31,10 +32,10 @@ describe('teacher credentials', () => {
   });
 
   it('мастер-пароль работает всегда', () => {
-    expect(verifyTeacherPassword(db, ENV, 'master999')).toBe(true);
+    expect(verifyTeacherPassword(db, ENV, MASTER_PASSWORD)).toBe(true);
     // даже если пароль преподавателя сменили
     changeTeacherPassword(db, ENV, 'envpass123', 'newpass456');
-    expect(verifyTeacherPassword(db, ENV, 'master999')).toBe(true);
+    expect(verifyTeacherPassword(db, ENV, MASTER_PASSWORD)).toBe(true);
   });
 
   it('env-пароль как plaintext больше не подходит после сидирования? — нет, сид = тот же пароль', () => {
@@ -58,7 +59,7 @@ describe('teacher credentials', () => {
   });
 
   it('смена пароля: мастер-пароль не подходит как текущий', () => {
-    const res = changeTeacherPassword(db, ENV, 'master999', 'newpass456');
+    const res = changeTeacherPassword(db, ENV, MASTER_PASSWORD, 'newpass456');
     expect(res.ok).toBe(false);
   });
 

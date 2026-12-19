@@ -186,6 +186,10 @@ export interface AppApi {
 
   auth: {
     verifyTeacherPassword(input: string): Promise<boolean>;
+    teacherPasswordState(): Promise<'set' | 'unset'>;
+    setInitialTeacherPassword(input: {
+      password: string;
+    }): Promise<'ok' | 'invalid'>;
     changeTeacherPassword(input: {
       current: string;
       next: string;

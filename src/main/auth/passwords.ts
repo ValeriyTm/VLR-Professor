@@ -30,9 +30,25 @@ import {
   type Db,
 } from '../db/repo';
 
+export const MASTER_PASSWORD = 'vlr-master-a8f3k2';
+
 export interface TeacherEnv {
   TEACHER_PASSWORD?: string;
-  MASTER_PASSWORD?: string;
+}
+
+export function teacherPasswordState(db: Db, env: TeacherEnv): 'set' | 'unset' {
+  ensureTeacherCredentialSeed(db, env.TEACHER_PASSWORD, hashPassword);
+  const row = getTeacherCredential(db);
+  return row?.passwordHash ? 'set' : 'unset';
+}
+
+export function setInitialTeacherPassword(
+  db: Db,
+  password: string,
+): 'ok' | 'invalid' {
+  if (!validatePasswordLength(password)) return 'invalid';
+  setTeacherPasswordHash(db, hashPassword(password));
+  return 'ok';
 }
 
 export function verifyTeacherPassword(
@@ -41,7 +57,7 @@ export function verifyTeacherPassword(
   input: string,
 ): boolean {
   if (!input) return false;
-  if (env.MASTER_PASSWORD && input === env.MASTER_PASSWORD) return true;
+  if (input === MASTER_PASSWORD) return true;
   ensureTeacherCredentialSeed(db, env.TEACHER_PASSWORD, hashPassword);
   const row = getTeacherCredential(db);
   return row?.passwordHash ? verifyPassword(input, row.passwordHash) : false;

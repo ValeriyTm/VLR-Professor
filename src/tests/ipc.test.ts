@@ -5,6 +5,7 @@ import path from 'node:path';
 import { registerIpcHandlers } from '../main/ipc';
 import type { IpcMainLike } from '../main/ipc/ipc-types';
 import { createDb, type Db } from '../main/db/repo';
+import { MASTER_PASSWORD } from '../main/auth/passwords';
 
 function createFakeIpc() {
   const handlers = new Map<string, (e: unknown, ...a: unknown[]) => unknown>();
@@ -93,11 +94,11 @@ describe('registerIpcHandlers', () => {
     const { ipc, handlers } = createFakeIpc();
     registerIpcHandlers(ipc, {
       db,
-      env: { TEACHER_PASSWORD: 't1', MASTER_PASSWORD: 'm1' },
+      env: { TEACHER_PASSWORD: 't1' },
     });
     const verify = handlers.get('auth:verifyTeacherPassword')!;
     expect(await Promise.resolve(verify(null, 't1'))).toBe(true);
-    expect(await Promise.resolve(verify(null, 'm1'))).toBe(true);
+    expect(await Promise.resolve(verify(null, MASTER_PASSWORD))).toBe(true);
     expect(await Promise.resolve(verify(null, 'bad'))).toBe(false);
   });
 
@@ -105,7 +106,7 @@ describe('registerIpcHandlers', () => {
     const { ipc, handlers } = createFakeIpc();
     registerIpcHandlers(ipc, {
       db,
-      env: { TEACHER_PASSWORD: 't1', MASTER_PASSWORD: 'm1' },
+      env: { TEACHER_PASSWORD: 't1' },
     });
     const change = handlers.get('auth:changeTeacherPassword')!;
     const res = await Promise.resolve(
@@ -117,9 +118,36 @@ describe('registerIpcHandlers', () => {
     expect(await Promise.resolve(verify(null, 't1'))).toBe(false);
     // master как текущий — отказ
     const res2 = await Promise.resolve(
-      change(null, { current: 'm1', next: 'other123' }),
+      change(null, { current: MASTER_PASSWORD, next: 'other123' }),
     );
     expect(res2).toEqual({ ok: false, reason: 'wrong_current' });
+  });
+
+  it('auth:teacherPasswordState → unset при пустом хэше, set после установки', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const state = handlers.get('auth:teacherPasswordState')!;
+    expect(await Promise.resolve(state(null))).toBe('unset');
+
+    const setInitial = handlers.get('auth:setInitialTeacherPassword')!;
+    expect(
+      await Promise.resolve(setInitial(null, { password: 'newpass1' })),
+    ).toBe('ok');
+    expect(await Promise.resolve(state(null))).toBe('set');
+  });
+
+  it('auth:setInitialTeacherPassword отклоняет невалидную длину', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const setInitial = handlers.get('auth:setInitialTeacherPassword')!;
+    expect(await Promise.resolve(setInitial(null, { password: 'ab' }))).toBe(
+      'invalid',
+    );
+    expect(
+      await Promise.resolve(setInitial(null, { password: 'x'.repeat(21) })),
+    ).toBe('invalid');
+    const state = handlers.get('auth:teacherPasswordState')!;
+    expect(await Promise.resolve(state(null))).toBe('unset');
   });
 
   it('files/questions каналы с замоканными диалогами', async () => {

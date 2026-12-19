@@ -69,6 +69,9 @@ const api: AppApi = {
   auth: {
     verifyTeacherPassword: (input) =>
       ipcRenderer.invoke('auth:verifyTeacherPassword', input),
+    teacherPasswordState: () => ipcRenderer.invoke('auth:teacherPasswordState'),
+    setInitialTeacherPassword: (input) =>
+      ipcRenderer.invoke('auth:setInitialTeacherPassword', input),
     changeTeacherPassword: (input) =>
       ipcRenderer.invoke('auth:changeTeacherPassword', input),
     setStudentPassword: (studentId, password) =>

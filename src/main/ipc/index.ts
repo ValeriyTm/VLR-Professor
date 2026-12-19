@@ -27,6 +27,8 @@ import {
   validatePasswordLength,
   verifyTeacherPassword,
   changeTeacherPassword,
+  teacherPasswordState,
+  setInitialTeacherPassword,
 } from '../auth/passwords';
 import { importQuestionsFile, writeQuestionsTemplate } from '../xlsx/import';
 import { importStudentsFile, writeStudentsTemplate } from '../xlsx/students-io';
@@ -61,7 +63,7 @@ export interface WindowLike {
 
 export interface IpcDeps {
   db: Db;
-  env: { TEACHER_PASSWORD?: string; MASTER_PASSWORD?: string };
+  env: { TEACHER_PASSWORD?: string };
   files?: FileDialogs;
   examStore?: SessionStore;
   window?: WindowLike;
@@ -206,6 +208,11 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   ipc.handle('auth:verifyTeacherPassword', (_e, input: string) =>
     verifyTeacherPassword(db, env, String(input ?? '')),
   );
+  ipc.handle('auth:teacherPasswordState', () => teacherPasswordState(db, env));
+  ipc.handle('auth:setInitialTeacherPassword', (_e, payload: unknown) => {
+    const { password } = z.object({ password: z.string() }).parse(payload);
+    return setInitialTeacherPassword(db, password);
+  });
   ipc.handle('auth:changeTeacherPassword', (_e, payload: unknown) => {
     const { current, next } = changeTeacherPasswordSchema.parse(payload);
     return changeTeacherPassword(db, env, current, next);

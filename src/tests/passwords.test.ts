@@ -7,6 +7,7 @@ import {
   verifyPassword,
   validatePasswordLength,
   verifyTeacherPassword,
+  MASTER_PASSWORD,
 } from '../main/auth/passwords';
 import { createDb, type Db } from '../main/db/repo';
 
@@ -39,7 +40,7 @@ describe('validatePasswordLength', () => {
 });
 
 describe('verifyTeacherPassword', () => {
-  const env = { TEACHER_PASSWORD: 'teach123', MASTER_PASSWORD: 'master999' };
+  const env = { TEACHER_PASSWORD: 'teach123' };
   let dir: string;
   let db: Db;
 
@@ -57,13 +58,14 @@ describe('verifyTeacherPassword', () => {
     expect(verifyTeacherPassword(db, env, 'teach123')).toBe(true);
   });
   it('accepts master password regardless', () => {
-    expect(verifyTeacherPassword(db, env, 'master999')).toBe(true);
+    expect(verifyTeacherPassword(db, env, MASTER_PASSWORD)).toBe(true);
   });
   it('rejects wrong password', () => {
     expect(verifyTeacherPassword(db, env, 'nope')).toBe(false);
     expect(verifyTeacherPassword(db, env, '')).toBe(false);
   });
-  it('handles missing env vars', () => {
+  it('master password works even with no env vars', () => {
+    expect(verifyTeacherPassword(db, {}, MASTER_PASSWORD)).toBe(true);
     expect(verifyTeacherPassword(db, {}, 'x')).toBe(false);
   });
 });
