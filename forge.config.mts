@@ -36,6 +36,8 @@ const config: ForgeConfig = {
   makers: [
     new MakerSquirrel({
       setupIcon: 'build/icon.ico',
+      iconUrl:
+        'https://raw.githubusercontent.com/ValeriyTm/VLR-Professor/main/build/icon.ico',
       authors: 'Valeriy <tamvalera@gmail.com>',
       description: 'VLR Professor — desktop testing app',
     }),

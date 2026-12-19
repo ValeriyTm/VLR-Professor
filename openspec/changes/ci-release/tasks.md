@@ -2,24 +2,24 @@
 
 ## 1. Workflow-файл
 
-- [ ] 1.1 Создать `.github/workflows/release.yml`: триггер
+- [x] 1.1 Создать `.github/workflows/release.yml`: триггер
       `push.tags: ['v*']`, `permissions: contents: write`,
       `concurrency` по `github.ref`; проверить `yaml`-валидность
       (например, прогоном workflow-lint или визуально + `openspec validate`)
-- [ ] 1.2 Job `build`: `windows-latest`, `actions/checkout@v4`,
+- [x] 1.2 Job `build`: `windows-latest`, `actions/checkout@v4`,
       `actions/setup-node@v4` (Node 22, `cache: npm`), `npm ci`,
       `npm run icon`, `npm run make`; проверить синтаксис и порядок шагов
-- [ ] 1.3 Шаг публикации: `gh release create "$GITHUB_REF_NAME"`
+- [x] 1.3 Шаг публикации: `gh release create "$GITHUB_REF_NAME"`
       (с `--generate-notes`, идемпотентно через `|| true`), затем
       `gh release upload --clobber` для `out/make/squirrel.windows/x64/*Setup.exe`
       и `out/make/zip/win32/x64/*.zip`; проверить glob-пути по
       локальной структуре `out/make/`
-- [ ] 1.4 Добавить `iconUrl: 'https://raw.githubusercontent.com/ValeriyTm/VLR-Professor/main/build/icon.ico'`
+- [x] 1.4 Добавить `iconUrl: 'https://raw.githubusercontent.com/ValeriyTm/VLR-Professor/main/build/icon.ico'`
       в `MakerSquirrel` (forge.config.mts) — иконка в «Приложениях»
       для ARP; `build/icon.ico` уже закоммичен; проверить,
       что URL отдаёт `Content-Type: image/x-icon` (или octet-stream —
       Squirrel принимает любой HTTP(S) ответ)
-- [ ] 1.5 (опционально, по желанию при apply) Проверка соответствия
+- [x] 1.5 (опционально, по желанию при apply) Проверка соответствия
       версии тега `vX.Y.Z` и `package.json` → fail job при расхождении;
       проверить unit-подобным прогоном скрипта
 
