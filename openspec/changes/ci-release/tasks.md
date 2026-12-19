@@ -14,7 +14,12 @@
       `gh release upload --clobber` для `out/make/squirrel.windows/x64/*Setup.exe`
       и `out/make/zip/win32/x64/*.zip`; проверить glob-пути по
       локальной структуре `out/make/`
-- [ ] 1.4 (опционально, по желанию при apply) Проверка соответствия
+- [ ] 1.4 Добавить `iconUrl: 'https://raw.githubusercontent.com/ValeriyTm/VLR-Professor/main/build/icon.ico'`
+      в `MakerSquirrel` (forge.config.mts) — иконка в «Приложениях»
+      для ARP; `build/icon.ico` уже закоммичен; проверить,
+      что URL отдаёт `Content-Type: image/x-icon` (или octet-stream —
+      Squirrel принимает любой HTTP(S) ответ)
+- [ ] 1.5 (опционально, по желанию при apply) Проверка соответствия
       версии тега `vX.Y.Z` и `package.json` → fail job при расхождении;
       проверить unit-подобным прогоном скрипта
 
@@ -31,5 +36,5 @@
 
 ## Workflow follow-up
 
-- После успешного релиза: заполнять `iconUrl` в `MakerSquirrel`
-  публичной ссылкой на `build/icon.ico` для иконки в «Приложениях».
+- После успешного релиза: проверить, что иконка появилась в
+  «Приложениях и возможностях» (ARP) у установленной копии.
