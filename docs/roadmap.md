@@ -38,4 +38,4 @@
 - [x] student-ui — архивирован (`archive/2026-12-18-student-ui`)
 - [x] packaging — архивирован (`archive/2026-12-18-packaging`)
 - [x] custom-titlebar — архивирован (`archive/2026-12-19-custom-titlebar`)
-- [ ] ci-release — предложен, не начат
+- [x] ci-release — архивирован (`archive/2026-12-19-ci-release`)
