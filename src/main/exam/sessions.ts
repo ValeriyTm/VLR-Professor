@@ -30,6 +30,7 @@ interface StoredSession {
   id: string;
   mode: ExamMode;
   studentId: number | null;
+  discipline: string;
   questions: ServerQuestion[];
   violations: number;
   startedAt: string;
@@ -43,28 +44,31 @@ export class SessionStore {
     private rng: Rng = () => Math.random(),
   ) {}
 
-  createExam(studentId: number): ExamSessionInfo {
+  createExam(studentId: number, discipline: string): ExamSessionInfo {
     const student = getStudent(this.db, studentId);
     if (!student) throw new Error(`Student ${studentId} not found`);
     const settings = getExamSettings(this.db);
-    const all = listQuestions(this.db);
+    const all = listQuestions(this.db, { discipline });
+    if (all.length === 0) {
+      throw new Error(`No questions in discipline "${discipline}"`);
+    }
     const count = settings?.questionCount ?? 10;
     const sampled = sampleQuestions(all, count, this.rng);
     const questions = sampled.map(buildServerQuestion);
     const insufficient = all.length < count;
-    return this.register('exam', studentId, questions, {
+    return this.register('exam', studentId, discipline, questions, {
       timeLimitMin: settings?.timeLimitMin ?? 30,
       insufficient,
     });
   }
 
-  createPractice(chapter: string): ExamSessionInfo {
-    const all = listQuestions(this.db, { chapter });
+  createPractice(discipline: string, chapter: string): ExamSessionInfo {
+    const all = listQuestions(this.db, { discipline, chapter });
     if (all.length === 0) {
       throw new Error(`No questions in chapter "${chapter}"`);
     }
     const questions = shuffle(all, this.rng).map(buildServerQuestion);
-    return this.register('practice', null, questions, {
+    return this.register('practice', null, discipline, questions, {
       timeLimitMin: null,
       insufficient: false,
     });
@@ -138,6 +142,7 @@ export class SessionStore {
       });
       insertExamResult(this.db, {
         studentId: s.studentId,
+        discipline: s.discipline,
         score: percent,
         grade,
         status,
@@ -152,6 +157,7 @@ export class SessionStore {
   private register(
     mode: ExamMode,
     studentId: number | null,
+    discipline: string,
     questions: ServerQuestion[],
     extra: { timeLimitMin: number | null; insufficient: boolean },
   ): ExamSessionInfo {
@@ -160,6 +166,7 @@ export class SessionStore {
       id,
       mode,
       studentId,
+      discipline,
       questions,
       violations: 0,
       startedAt: new Date().toISOString(),
@@ -167,6 +174,7 @@ export class SessionStore {
     return {
       sessionId: id,
       mode,
+      discipline,
       questions: questions.map((q): PublicQuestion => ({
         id: q.id,
         chapter: q.chapter,

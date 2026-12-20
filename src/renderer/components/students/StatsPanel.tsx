@@ -38,9 +38,11 @@ function attemptLabel(r: ExamResultRecord) {
 
 export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
   const [results, setResults] = useState<ExamResultRecord[]>([]);
+  const [disciplines, setDisciplines] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [surnameFilter, setSurnameFilter] = useState('');
   const [groupFilter, setGroupFilter] = useState<string>(ALL);
+  const [disciplineFilter, setDisciplineFilter] = useState<string>(ALL);
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -50,6 +52,10 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
       .then(setResults)
       .catch(() => setResults([]))
       .finally(() => setLoading(false));
+    window.api.db.questions
+      .disciplines()
+      .then(setDisciplines)
+      .catch(() => setDisciplines([]));
   }, [refreshKey]);
 
   const groups = useMemo(
@@ -80,10 +86,14 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
       .filter(
         (r) =>
           (!q || r.surname.toLowerCase().includes(q)) &&
-          (groupFilter === ALL || r.groupName === groupFilter),
+          (groupFilter === ALL || r.groupName === groupFilter) &&
+          (disciplineFilter === ALL ||
+            (disciplineFilter === '—'
+              ? r.discipline === ''
+              : r.discipline === disciplineFilter)),
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [results, surnameFilter, groupFilter]);
+  }, [results, surnameFilter, groupFilter, disciplineFilter]);
 
   const exportStats = async () => {
     if (exporting) return;
@@ -122,6 +132,20 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
             ))}
           </SelectContent>
         </Select>
+        <Select value={disciplineFilter} onValueChange={setDisciplineFilter}>
+          <SelectTrigger className="w-56">
+            <SelectValue placeholder="Все дисциплины" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>Все дисциплины</SelectItem>
+            {disciplines.map((d) => (
+              <SelectItem key={d} value={d}>
+                {d}
+              </SelectItem>
+            ))}
+            <SelectItem value="—">Без дисциплины</SelectItem>
+          </SelectContent>
+        </Select>
         <div className="ml-auto">
           <Button variant="outline" onClick={exportStats} disabled={exporting}>
             {exporting ? 'Экспорт…' : 'Скачать статистику xlsx'}
@@ -134,6 +158,7 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
           <TableHeader>
             <TableRow>
               <TableHead>ФИО</TableHead>
+              <TableHead>Дисциплина</TableHead>
               <TableHead>Группа</TableHead>
               <TableHead>Дата</TableHead>
               <TableHead>Результат</TableHead>
@@ -145,7 +170,7 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
             {loading && (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="text-center text-muted-foreground"
                 >
                   Загрузка…
@@ -155,7 +180,7 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
             {!loading && filtered.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="text-center text-muted-foreground"
                 >
                   Нет результатов экзаменов
@@ -168,6 +193,7 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
                   <TableCell>
                     {r.surname} {r.name} {r.patronymic}
                   </TableCell>
+                  <TableCell>{r.discipline || '—'}</TableCell>
                   <TableCell>{r.groupName}</TableCell>
                   <TableCell>{formatDate(r.createdAt)}</TableCell>
                   <TableCell>{STATUS_TEXT[r.status]}</TableCell>

@@ -221,6 +221,7 @@ describe('registerIpcHandlers', () => {
       'ID',
       'ID студента',
       'Группа',
+      'Дисциплина',
       'Фамилия',
       'Имя',
       'Отчество',
@@ -258,6 +259,7 @@ describe('registerIpcHandlers', () => {
     const studentId = listStudents(db)[0].id;
     insertExamResult(db, {
       studentId,
+      discipline: 'Д1',
       score: 50,
       grade: '3',
       status: 'passed',
@@ -282,14 +284,14 @@ describe('registerIpcHandlers', () => {
     const sheet = await readSheet(file);
     const row = sheet[1].map(String);
     // статус по-русски
-    expect(row[8]).toBe('сдан');
+    expect(row[9]).toBe('сдан');
     // дата в формате дд.мм.гггг чч:мм
-    expect(row[10]).toMatch(/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/);
+    expect(row[11]).toMatch(/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/);
     // вопросы человекочитаемы
-    expect(row[9]).toContain('Вопрос один?');
-    expect(row[9]).toContain('A: a ✓');
-    expect(row[9]).toContain('Ответ студента: B');
-    expect(row[9]).not.toContain('{"questions"');
+    expect(row[10]).toContain('Вопрос один?');
+    expect(row[10]).toContain('A: a ✓');
+    expect(row[10]).toContain('Ответ студента: B');
+    expect(row[10]).not.toContain('{"questions"');
   });
 
   it('auth:setStudentPassword + verifyStudentPassword round-trip', async () => {
@@ -355,7 +357,9 @@ describe('registerIpcHandlers', () => {
     const studentId = listStudents(db)[0].id;
 
     const create = handlers.get('exam:create')!;
-    const session = (await Promise.resolve(create(null, { studentId }))) as {
+    const session = (await Promise.resolve(
+      create(null, { studentId, discipline: 'Д1' }),
+    )) as {
       sessionId: string;
       questions: { id: number; options: { key: string }[] }[];
       timeLimitMin: number;
@@ -421,7 +425,9 @@ describe('registerIpcHandlers', () => {
     const studentId = listStudents(db)[0].id;
 
     const create = handlers.get('exam:create')!;
-    const session = (await Promise.resolve(create(null, { studentId }))) as {
+    const session = (await Promise.resolve(
+      create(null, { studentId, discipline: 'Д1' }),
+    )) as {
       sessionId: string;
     };
     const violation = handlers.get('exam:reportViolation')!;
@@ -453,13 +459,15 @@ describe('registerIpcHandlers', () => {
     ]);
     const createP = handlers.get('exam:createPractice')!;
     const s = (await Promise.resolve(
-      createP(null, { chapter: 'Глава X' }),
+      createP(null, { discipline: 'Д1', chapter: 'Глава X' }),
     )) as { questions: unknown[]; timeLimitMin: number | null };
     expect(s.questions).toHaveLength(1);
     expect(s.timeLimitMin).toBeNull();
     // невалидный payload → ошибка zod
     await expect(
-      Promise.resolve().then(() => createP(null, { chapter: '' })),
+      Promise.resolve().then(() =>
+        createP(null, { discipline: '', chapter: '' }),
+      ),
     ).rejects.toThrow();
   });
 
@@ -488,7 +496,9 @@ describe('registerIpcHandlers', () => {
     ]);
     const studentId = listStudents(db)[0].id;
     const create = handlers.get('exam:create')!;
-    const session = (await Promise.resolve(create(null, { studentId }))) as {
+    const session = (await Promise.resolve(
+      create(null, { studentId, discipline: 'Д1' }),
+    )) as {
       sessionId: string;
     };
     const discard = handlers.get('exam:discard')!;

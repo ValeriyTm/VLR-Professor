@@ -47,5 +47,5 @@
 - [x] first-run-setup — архивирован (`archive/2026-12-20-first-run-setup`)
 - [x] installer-ui — архивирован (`archive/2026-12-20-installer-ui`)
 - [x] question-fields — архивирован (`archive/2026-12-20-question-fields`)
-- [ ] student-disciplines — предложен, не начат
+- [x] student-disciplines — архивирован (`archive/2026-12-20-student-disciplines`)
 - [ ] practice-size — предложен, не начат

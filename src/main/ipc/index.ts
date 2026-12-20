@@ -83,9 +83,11 @@ const changeTeacherPasswordSchema = z.object({
 
 const examCreateSchema = z.object({
   studentId: z.number().int().positive(),
+  discipline: z.string().min(1),
 });
 
 const examCreatePracticeSchema = z.object({
+  discipline: z.string().min(1),
   chapter: z.string().min(1),
 });
 
@@ -180,6 +182,7 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
       r.id,
       r.studentId,
       r.groupName,
+      r.discipline || '—',
       r.surname,
       r.name,
       r.patronymic,
@@ -195,6 +198,7 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
         'ID',
         'ID студента',
         'Группа',
+        'Дисциплина',
         'Фамилия',
         'Имя',
         'Отчество',
@@ -241,12 +245,12 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
 
   // exam engine
   ipc.handle('exam:create', (_e, payload: unknown) => {
-    const { studentId } = examCreateSchema.parse(payload);
-    return examStore.createExam(studentId);
+    const { studentId, discipline } = examCreateSchema.parse(payload);
+    return examStore.createExam(studentId, discipline);
   });
   ipc.handle('exam:createPractice', (_e, payload: unknown) => {
-    const { chapter } = examCreatePracticeSchema.parse(payload);
-    return examStore.createPractice(chapter);
+    const { discipline, chapter } = examCreatePracticeSchema.parse(payload);
+    return examStore.createPractice(discipline, chapter);
   });
   ipc.handle('exam:finish', (_e, payload: unknown) => {
     const { sessionId, answers, reason } = examFinishSchema.parse(payload);

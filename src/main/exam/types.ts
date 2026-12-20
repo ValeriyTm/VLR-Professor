@@ -18,6 +18,7 @@ export type FinishReason = 'completed' | 'left' | 'cheated';
 export interface ExamSessionInfo {
   sessionId: string;
   mode: ExamMode;
+  discipline: string;
   questions: PublicQuestion[];
   timeLimitMin: number | null;
   insufficient: boolean;

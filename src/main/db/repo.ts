@@ -278,19 +278,21 @@ export function ensureTeacherCredentialSeed(
 
 export const examResultInputSchema = z.object({
   studentId: z.number().int().positive(),
+  discipline: z.string().default(''),
   score: z.number().int().min(0).max(100),
   grade: z.enum(['2', '3', '4', '5']).nullable(),
   status: z.enum(['passed', 'failed', 'left', 'cheated']),
   questionsJson: z.string(),
   createdAt: z.string().min(1),
 });
-export type ExamResultInput = z.infer<typeof examResultInputSchema>;
+export type ExamResultInput = z.input<typeof examResultInputSchema>;
 
 export function insertExamResult(db: Db, input: ExamResultInput): number {
-  const student = getStudent(db, input.studentId);
-  if (!student) throw new Error(`Student ${input.studentId} not found`);
+  const parsed = examResultInputSchema.parse(input);
+  const student = getStudent(db, parsed.studentId);
+  if (!student) throw new Error(`Student ${parsed.studentId} not found`);
   const row = {
-    ...input,
+    ...parsed,
     groupName: student.groupName,
     surname: student.surname,
     name: student.name,

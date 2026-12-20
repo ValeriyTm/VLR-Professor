@@ -17,6 +17,7 @@ import {
   CardTitle,
 } from '@/renderer/components/ui/card';
 import ChapterSelect from '@/renderer/components/student/ChapterSelect';
+import DisciplineSelect from '@/renderer/components/student/DisciplineSelect';
 import TestScreen from '@/renderer/components/student/TestScreen';
 import ResultScreen from '@/renderer/components/student/ResultScreen';
 import type {
@@ -25,7 +26,7 @@ import type {
   StudentRecord,
 } from '@/shared/types';
 
-type View = 'cabinet' | 'chapters' | 'test' | 'result';
+type View = 'cabinet' | 'discipline' | 'chapters' | 'test' | 'result';
 type ExamStep = 'idle' | 'ready' | 'insufficient';
 
 function fio(s: StudentRecord): string {
@@ -44,6 +45,7 @@ export default function StudentShell({
   const [session, setSession] = useState<ExamSessionInfo | null>(null);
   const [result, setResult] = useState<SessionResult | null>(null);
   const [examStep, setExamStep] = useState<ExamStep>('idle');
+  const [discipline, setDiscipline] = useState('');
 
   const startTest = (s: ExamSessionInfo, m: 'exam' | 'practice') => {
     setSession(s);
@@ -53,18 +55,19 @@ export default function StudentShell({
 
   const startPractice = async (chapter: string) => {
     try {
-      const s = await window.api.exam.createPractice(chapter);
+      const s = await window.api.exam.createPractice(discipline, chapter);
       startTest(s, 'practice');
     } catch {
       toast.error('Не удалось начать практику');
     }
   };
 
-  const startExam = async () => {
+  const startExam = async (d: string) => {
     try {
-      const s = await window.api.exam.create(student.id);
+      const s = await window.api.exam.create(student.id, d);
       setSession(s);
       setExamStep('ready');
+      setView('cabinet');
     } catch {
       toast.error('Не удалось начать экзамен');
     }
@@ -102,16 +105,39 @@ export default function StudentShell({
     setView('result');
   };
 
-  const onExitLeft = () => {
-    setSession(null);
+  const backToCabinet = () => {
+    setDiscipline('');
     setView('cabinet');
   };
+
+  const onExitLeft = () => {
+    setSession(null);
+    backToCabinet();
+  };
+
+  if (view === 'discipline') {
+    return (
+      <DisciplineSelect
+        mode={mode}
+        onSelect={(d) => {
+          setDiscipline(d);
+          if (mode === 'practice') {
+            setView('chapters');
+          } else {
+            void startExam(d);
+          }
+        }}
+        onBack={backToCabinet}
+      />
+    );
+  }
 
   if (view === 'chapters') {
     return (
       <ChapterSelect
+        discipline={discipline}
         onSelect={(c) => void startPractice(c)}
-        onBack={() => setView('cabinet')}
+        onBack={() => setView('discipline')}
       />
     );
   }
@@ -140,13 +166,22 @@ export default function StudentShell({
           <CardDescription>{fio(student)}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <Button size="lg" onClick={() => setView('chapters')}>
+          <Button
+            size="lg"
+            onClick={() => {
+              setMode('practice');
+              setView('discipline');
+            }}
+          >
             Практика
           </Button>
           <Button
             size="lg"
             variant="secondary"
-            onClick={() => void startExam()}
+            onClick={() => {
+              setMode('exam');
+              setView('discipline');
+            }}
           >
             Экзамен
           </Button>

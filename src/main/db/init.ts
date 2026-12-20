@@ -47,6 +47,7 @@ CREATE TABLE IF NOT EXISTS teacher_credentials (
 CREATE TABLE IF NOT EXISTS exam_results (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   student_id INTEGER NOT NULL,
+  discipline TEXT NOT NULL DEFAULT '',
   group_name TEXT NOT NULL,
   surname TEXT NOT NULL,
   name TEXT NOT NULL,
@@ -80,6 +81,18 @@ export function initDatabase(dbPath: string): void {
   }
   if (!questionCols.has('note')) {
     db.exec(`ALTER TABLE questions ADD COLUMN note TEXT NOT NULL DEFAULT ''`);
+  }
+  const resultCols = new Set(
+    (
+      db.prepare('PRAGMA table_info(exam_results)').all() as {
+        name: string;
+      }[]
+    ).map((c) => c.name),
+  );
+  if (!resultCols.has('discipline')) {
+    db.exec(
+      `ALTER TABLE exam_results ADD COLUMN discipline TEXT NOT NULL DEFAULT ''`,
+    );
   }
   db.prepare(
     `INSERT OR IGNORE INTO exam_settings (id, question_count, time_limit_min)

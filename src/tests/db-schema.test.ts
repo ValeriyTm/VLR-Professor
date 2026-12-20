@@ -136,6 +136,50 @@ describe('initDatabase', () => {
     check2.close();
   });
 
+  it('adds discipline to legacy exam_results without data loss', () => {
+    // имитация БД до появления exam_results.discipline
+    const raw = new Database(dbPath);
+    raw.exec(`
+      CREATE TABLE exam_results (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id INTEGER NOT NULL,
+        group_name TEXT NOT NULL,
+        surname TEXT NOT NULL,
+        name TEXT NOT NULL,
+        patronymic TEXT NOT NULL,
+        score INTEGER NOT NULL,
+        grade TEXT,
+        status TEXT NOT NULL,
+        questions_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+      INSERT INTO exam_results
+        (student_id, group_name, surname, name, patronymic, score, grade, status, questions_json, created_at)
+      VALUES (1, 'G1', 'Иванов', 'Иван', 'Иванович', 80, '4', 'passed', '[]', '2026-01-01T00:00:00Z');
+    `);
+    raw.close();
+
+    initDatabase(dbPath);
+
+    const check = new Database(dbPath, { readonly: true });
+    const cols = (
+      check.prepare('PRAGMA table_info(exam_results)').all() as {
+        name: string;
+      }[]
+    ).map((c) => c.name);
+    expect(cols).toContain('discipline');
+    const row = check.prepare('SELECT * FROM exam_results').get() as Record<
+      string,
+      unknown
+    >;
+    expect(row.surname).toBe('Иванов');
+    expect(row.discipline).toBe('');
+    check.close();
+
+    // идемпотентно
+    initDatabase(dbPath);
+  });
+
   it('exam_results references students and stores snapshot ФИО', () => {
     initDatabase(dbPath);
     const raw = new Database(dbPath);

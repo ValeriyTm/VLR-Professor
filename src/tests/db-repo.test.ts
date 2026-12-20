@@ -18,6 +18,7 @@ import {
   setGradeThresholds,
   insertExamResult,
   listExamResultsByStudent,
+  listAllExamResults,
   type Db,
 } from '../main/db/repo';
 import { examResults } from '../main/db/schema';
@@ -179,6 +180,7 @@ describe('db repositories', () => {
     const s = listStudents(db)[0];
     const id = insertExamResult(db, {
       studentId: s.id,
+      discipline: 'Физика',
       score: 80,
       grade: '4',
       status: 'passed',
@@ -190,9 +192,33 @@ describe('db repositories', () => {
     expect(results).toHaveLength(1);
     expect(results[0].surname).toBe('Сидоров');
     expect(results[0].status).toBe('passed');
+    expect(results[0].discipline).toBe('Физика');
+    expect(listAllExamResults(db)[0].discipline).toBe('Физика');
     // snapshot survives student deletion
     deleteStudent(db, s.id);
     const raw = db.select().from(examResults).all();
     expect(raw[0].surname).toBe('Сидоров');
+  });
+
+  it('defaults exam result discipline to empty string', () => {
+    addStudents(db, [
+      {
+        groupName: 'G1',
+        surname: 'Козлов',
+        name: 'Козьма',
+        patronymic: 'Козьмич',
+      },
+    ]);
+    const s = listStudents(db)[0];
+    // discipline не передаётся — zod-дефолт ''
+    insertExamResult(db, {
+      studentId: s.id,
+      score: 50,
+      grade: '3',
+      status: 'failed',
+      questionsJson: '[]',
+      createdAt: '2026-12-20T00:00:00Z',
+    });
+    expect(listAllExamResults(db)[0].discipline).toBe('');
   });
 });

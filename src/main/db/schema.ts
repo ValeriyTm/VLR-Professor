@@ -60,6 +60,7 @@ export const teacherCredentials = sqliteTable('teacher_credentials', {
 export const examResults = sqliteTable('exam_results', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   studentId: integer('student_id').notNull(),
+  discipline: text('discipline').notNull().default(''),
   groupName: text('group_name').notNull(),
   surname: text('surname').notNull(),
   name: text('name').notNull(),

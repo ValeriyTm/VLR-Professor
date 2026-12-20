@@ -195,7 +195,9 @@ export default function TestScreen({
               {formatTime(timeLeft)}
             </span>
           )}
-          <span className="text-sm text-muted-foreground">{studentName}</span>
+          <span className="text-sm text-muted-foreground">
+            {studentName} · {session.discipline}
+          </span>
         </div>
         <Button variant="ghost" size="sm" onClick={() => setExitOpen(true)}>
           Выйти из {isExam ? 'экзамена' : 'теста'}

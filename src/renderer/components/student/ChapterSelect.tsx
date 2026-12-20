@@ -10,9 +10,11 @@ import {
 } from '@/renderer/components/ui/card';
 
 export default function ChapterSelect({
+  discipline,
   onSelect,
   onBack,
 }: {
+  discipline: string;
   onSelect: (chapter: string) => void;
   onBack: () => void;
 }) {
@@ -20,10 +22,10 @@ export default function ChapterSelect({
 
   useEffect(() => {
     window.api.db.questions
-      .chapters()
+      .chapters(discipline)
       .then(setChapters)
       .catch(() => toast.error('Не удалось загрузить главы'));
-  }, []);
+  }, [discipline]);
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-6">
@@ -31,13 +33,13 @@ export default function ChapterSelect({
         <CardHeader>
           <CardTitle>Практика — выбор главы</CardTitle>
           <CardDescription>
-            Тест включает все вопросы выбранной главы
+            {discipline} · Тест включает все вопросы выбранной главы
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {chapters.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              В банке вопросов нет глав — загрузите вопросы
+              В этой дисциплине нет глав — обратитесь к преподавателю
             </p>
           )}
           {chapters.map((c) => (

@@ -86,9 +86,10 @@ const api: AppApi = {
   },
 
   exam: {
-    create: (studentId) => ipcRenderer.invoke('exam:create', { studentId }),
-    createPractice: (chapter) =>
-      ipcRenderer.invoke('exam:createPractice', { chapter }),
+    create: (studentId, discipline) =>
+      ipcRenderer.invoke('exam:create', { studentId, discipline }),
+    createPractice: (discipline, chapter) =>
+      ipcRenderer.invoke('exam:createPractice', { discipline, chapter }),
     finish: (input) => ipcRenderer.invoke('exam:finish', input),
     reportViolation: (input) =>
       ipcRenderer.invoke('exam:reportViolation', input),

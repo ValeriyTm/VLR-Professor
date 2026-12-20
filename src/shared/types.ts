@@ -65,6 +65,7 @@ export type ChangeTeacherPasswordResult =
 export interface ExamResultRecord {
   id: number;
   studentId: number;
+  discipline: string;
   groupName: string;
   surname: string;
   name: string;
@@ -101,6 +102,7 @@ export type FinishReason = 'completed' | 'left' | 'cheated';
 export interface ExamSessionInfo {
   sessionId: string;
   mode: ExamMode;
+  discipline: string;
   questions: PublicQuestion[];
   timeLimitMin: number | null;
   insufficient: boolean;
@@ -207,8 +209,11 @@ export interface AppApi {
   };
 
   exam: {
-    create(studentId: number): Promise<ExamSessionInfo>;
-    createPractice(chapter: string): Promise<ExamSessionInfo>;
+    create(studentId: number, discipline: string): Promise<ExamSessionInfo>;
+    createPractice(
+      discipline: string,
+      chapter: string,
+    ): Promise<ExamSessionInfo>;
     finish(input: {
       sessionId: string;
       answers: Record<number, OptionKey>;
