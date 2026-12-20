@@ -7,8 +7,8 @@
   "keywords": [],
   "license": "MIT",
   "author": {
-    "name": "Valeriy",
-    "email": "tamvalera@gmail.com"
+    "name": "Valeriy Tamashkov",
+    "email": "tmvaleriy@gmail.com"
   },
   "main": ".vite/build/main.cjs",
   "scripts": {

@@ -72,6 +72,7 @@ describe('registerIpcHandlers', () => {
       'students:importFile',
       'students:downloadTemplate',
       'results:exportXlsx',
+      'results:importXlsx',
       'auth:setStudentPassword',
       'auth:verifyStudentPassword',
       'auth:resetStudentPassword',
@@ -270,6 +271,7 @@ describe('registerIpcHandlers', () => {
       'Оценка',
       'Статус',
       'Вопросы',
+      'Вопросы (JSON)',
       'Дата',
     ]);
     expect(sheet).toHaveLength(1); // только заголовок — результатов нет
@@ -327,12 +329,172 @@ describe('registerIpcHandlers', () => {
     // статус по-русски
     expect(row[9]).toBe('сдан');
     // дата в формате дд.мм.гггг чч:мм
-    expect(row[11]).toMatch(/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/);
+    expect(row[12]).toMatch(/^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/);
     // вопросы человекочитаемы
     expect(row[10]).toContain('Вопрос один?');
     expect(row[10]).toContain('A: a ✓');
     expect(row[10]).toContain('Ответ студента: B');
     expect(row[10]).not.toContain('{"questions"');
+    // техническая колонка содержит сырой questions_json
+    expect(row[11]).toContain('{"questions"');
+    expect(row[11]).toContain('Вопрос один?');
+  });
+
+  it('results:importXlsx сливает выгрузку с дедупликацией', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { addStudents, listStudents, insertExamResult } =
+      await import('../main/db/repo');
+    const { listAllExamResults } = await import('../main/db/repo');
+    const writeXlsxFile = (await import('write-excel-file/node')).default;
+
+    addStudents(db, [
+      { groupName: 'G', surname: 'S', name: 'N', patronymic: 'P' },
+    ]);
+    const studentId = listStudents(db)[0].id;
+    const qjson = JSON.stringify({ questions: [] });
+    insertExamResult(db, {
+      studentId,
+      discipline: 'Д1',
+      score: 80,
+      grade: '4',
+      status: 'passed',
+      questionsJson: qjson,
+      // локальное время — как при парсинге даты из файла
+      createdAt: new Date(2026, 11, 18, 22, 35).toISOString(),
+    });
+
+    // файл: 1 дубликат существующей записи + 1 новая + 1 битая строка
+    const file = path.join(dir, 'incoming.xlsx');
+    await writeXlsxFile([
+      [
+        'ID',
+        'ID студента',
+        'Группа',
+        'Дисциплина',
+        'Фамилия',
+        'Имя',
+        'Отчество',
+        'Баллы (%)',
+        'Оценка',
+        'Статус',
+        'Вопросы',
+        'Вопросы (JSON)',
+        'Дата',
+      ],
+      [
+        99,
+        0,
+        'G',
+        'Д1',
+        'S',
+        'N',
+        'P',
+        80,
+        '4',
+        'сдан',
+        'текст',
+        qjson,
+        '18.12.2026 22:35',
+      ],
+      [
+        100,
+        0,
+        'G',
+        'Д1',
+        'S',
+        'N',
+        'P',
+        50,
+        '3',
+        'не сдан',
+        'текст2',
+        qjson,
+        '19.12.2026 10:00',
+      ],
+      [99, 0, 'G', '', '', '', '', 10, '', 'сдан', '', '', '19.12.2026 10:00'],
+    ]).toFile(file);
+
+    const res = (await Promise.resolve(
+      handlers.get('results:importXlsx')!(null, file),
+    )) as { added: number; duplicates: number; skipped: number };
+    expect(res.added).toBe(1);
+    expect(res.duplicates).toBe(1);
+    expect(res.skipped).toBe(1);
+    expect(listAllExamResults(db)).toHaveLength(2);
+
+    // повторный импорт — всё дубликаты
+    const res2 = (await Promise.resolve(
+      handlers.get('results:importXlsx')!(null, file),
+    )) as { added: number; duplicates: number };
+    expect(res2.added).toBe(0);
+    expect(res2.duplicates).toBe(2);
+  });
+
+  it('results:importXlsx файл старого формата без JSON-колонки', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { listAllExamResults } = await import('../main/db/repo');
+    const writeXlsxFile = (await import('write-excel-file/node')).default;
+
+    const file = path.join(dir, 'old.xlsx');
+    await writeXlsxFile([
+      [
+        'ID',
+        'ID студента',
+        'Группа',
+        'Дисциплина',
+        'Фамилия',
+        'Имя',
+        'Отчество',
+        'Баллы (%)',
+        'Оценка',
+        'Статус',
+        'Вопросы',
+        'Дата',
+      ],
+      [
+        1,
+        0,
+        'G',
+        'Д2',
+        'Иванов',
+        'Иван',
+        'Иванович',
+        90,
+        '5',
+        'сдан',
+        '1. Вопрос? A: a ✓',
+        '20.12.2026 09:15',
+      ],
+    ]).toFile(file);
+
+    const res = (await Promise.resolve(
+      handlers.get('results:importXlsx')!(null, file),
+    )) as { added: number; duplicates: number };
+    expect(res.added).toBe(1);
+    const rows = listAllExamResults(db);
+    expect(rows[0].studentId).toBe(0);
+    expect(rows[0].questionsJson).toBe('1. Вопрос? A: a ✓');
+    expect(rows[0].grade).toBe('5');
+  });
+
+  it('results:importXlsx невалидный файл → ошибка, БД не меняется', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    const { listAllExamResults } = await import('../main/db/repo');
+    const writeXlsxFile = (await import('write-excel-file/node')).default;
+
+    const file = path.join(dir, 'bad.xlsx');
+    await writeXlsxFile([
+      ['а', 'б'],
+      ['в', 'г'],
+    ]).toFile(file);
+
+    await expect(
+      Promise.resolve(handlers.get('results:importXlsx')!(null, file)),
+    ).rejects.toThrow();
+    expect(listAllExamResults(db)).toHaveLength(0);
   });
 
   it('auth:setStudentPassword + verifyStudentPassword round-trip', async () => {

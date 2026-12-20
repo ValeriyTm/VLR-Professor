@@ -320,3 +320,81 @@ export function listExamResultsByStudent(db: Db, studentId: number) {
 export function listAllExamResults(db: Db) {
   return db.select().from(examResults).orderBy(asc(examResults.id)).all();
 }
+
+// ---------- слияние статистики ----------
+
+export interface MergedResultRow {
+  studentId: number;
+  discipline: string;
+  groupName: string;
+  surname: string;
+  name: string;
+  patronymic: string;
+  score: number;
+  grade: '2' | '3' | '4' | '5' | null;
+  status: 'passed' | 'failed' | 'left' | 'cheated';
+  questionsJson: string;
+  createdAt: string;
+}
+
+function resultDedupeKey(r: {
+  groupName: string;
+  surname: string;
+  name: string;
+  patronymic: string;
+  discipline: string;
+  createdAt: string;
+}): string {
+  return [
+    r.surname,
+    r.name,
+    r.patronymic,
+    r.groupName,
+    r.discipline,
+    r.createdAt.slice(0, 16), // точность до минуты — как в выгрузке
+  ].join('|');
+}
+
+export function findStudentIdByFio(
+  db: Db,
+  fio: { groupName: string; surname: string; name: string; patronymic: string },
+): number | null {
+  const row = db
+    .select({ id: students.id })
+    .from(students)
+    .where(
+      and(
+        eq(students.groupName, fio.groupName),
+        eq(students.surname, fio.surname),
+        eq(students.name, fio.name),
+        eq(students.patronymic, fio.patronymic),
+      ),
+    )
+    .get();
+  return row?.id ?? null;
+}
+
+export function mergeExamResults(
+  db: Db,
+  rows: Omit<MergedResultRow, 'studentId'>[],
+): { added: number; duplicates: number } {
+  const seen = new Set(listAllExamResults(db).map(resultDedupeKey));
+  let added = 0;
+  let duplicates = 0;
+  db.transaction((tx) => {
+    for (const r of rows) {
+      const key = resultDedupeKey(r);
+      if (seen.has(key)) {
+        duplicates += 1;
+        continue;
+      }
+      seen.add(key);
+      const studentId = findStudentIdByFio(tx, r) ?? 0;
+      tx.insert(examResults)
+        .values({ ...r, studentId })
+        .run();
+      added += 1;
+    }
+  });
+  return { added, duplicates };
+}

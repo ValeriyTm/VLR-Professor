@@ -43,19 +43,25 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
   const [surnameFilter, setSurnameFilter] = useState('');
   const [groupFilter, setGroupFilter] = useState<string>(ALL);
   const [disciplineFilter, setDisciplineFilter] = useState<string>(ALL);
+  const [importing, setImporting] = useState(false);
   const [exporting, setExporting] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
     setLoading(true);
     window.api.db.results
       .listAll()
       .then(setResults)
       .catch(() => setResults([]))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    load();
     window.api.db.questions
       .disciplines()
       .then(setDisciplines)
       .catch(() => setDisciplines([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshKey]);
 
   const groups = useMemo(
@@ -94,6 +100,24 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [results, surnameFilter, groupFilter, disciplineFilter]);
+
+  const importStats = async () => {
+    if (importing) return;
+    setImporting(true);
+    try {
+      const path = await window.api.files.pickXlsx();
+      if (!path) return;
+      const res = await window.api.db.results.importXlsx(path);
+      toast.success(
+        `Импорт завершён: добавлено ${res.added}, дубликатов ${res.duplicates}, пропущено ${res.skipped}`,
+      );
+      load();
+    } catch {
+      toast.error('Не удалось импортировать статистику');
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const exportStats = async () => {
     if (exporting) return;
@@ -146,7 +170,10 @@ export default function StatsPanel({ refreshKey }: { refreshKey: number }) {
             <SelectItem value="—">Без дисциплины</SelectItem>
           </SelectContent>
         </Select>
-        <div className="ml-auto">
+        <div className="ml-auto flex gap-2">
+          <Button variant="outline" onClick={importStats} disabled={importing}>
+            {importing ? 'Импорт…' : 'Импорт статистики xlsx'}
+          </Button>
           <Button variant="outline" onClick={exportStats} disabled={exporting}>
             {exporting ? 'Экспорт…' : 'Скачать статистику xlsx'}
           </Button>

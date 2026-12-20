@@ -48,6 +48,7 @@ const api: AppApi = {
         ipcRenderer.invoke('db:results:listByStudent', studentId),
       listAll: () => ipcRenderer.invoke('db:results:listAll'),
       exportXlsx: (path) => ipcRenderer.invoke('results:exportXlsx', path),
+      importXlsx: (path) => ipcRenderer.invoke('results:importXlsx', path),
     },
   },
 

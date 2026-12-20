@@ -22,6 +22,12 @@ export interface StudentInput {
   patronymic: string;
 }
 
+export interface StatsImportResult {
+  added: number;
+  duplicates: number;
+  skipped: number;
+}
+
 export interface ExamSettings {
   questionCount: number;
   timeLimitMin: number;
@@ -173,6 +179,7 @@ export interface AppApi {
       listByStudent(studentId: number): Promise<unknown[]>;
       listAll(): Promise<ExamResultRecord[]>;
       exportXlsx(path: string): Promise<void>;
+      importXlsx(path: string): Promise<StatsImportResult>;
     };
   };
 

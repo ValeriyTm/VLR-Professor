@@ -33,6 +33,7 @@ import {
 } from '../auth/passwords';
 import { importQuestionsFile, writeQuestionsTemplate } from '../xlsx/import';
 import { importStudentsFile, writeStudentsTemplate } from '../xlsx/students-io';
+import { importStatsFile } from '../xlsx/results-merge';
 import {
   exportRowsXlsx,
   statusLabel,
@@ -190,6 +191,7 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
       r.grade,
       statusLabel(r.status),
       formatQuestionsReadable(r.questionsJson),
+      r.questionsJson,
       formatDateRu(r.createdAt),
     ]);
     await exportRowsXlsx(
@@ -206,11 +208,15 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
         'Оценка',
         'Статус',
         'Вопросы',
+        'Вопросы (JSON)',
         'Дата',
       ],
       rows,
     );
   });
+  ipc.handle('results:importXlsx', (_e, path: string) =>
+    importStatsFile(String(path), db),
+  );
 
   // auth
   ipc.handle('auth:verifyTeacherPassword', (_e, input: string) =>
