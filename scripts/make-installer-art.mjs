@@ -35,5 +35,7 @@ for (const t of TARGETS) {
   const buf = await canvas.getBuffer('image/bmp');
   await mkdir(OUT_DIR, { recursive: true });
   await writeFile(path.join(OUT_DIR, t.file), buf);
-  console.log(`${t.file} written (${buf.length} bytes, ${t.width}x${t.height})`);
+  console.log(
+    `${t.file} written (${buf.length} bytes, ${t.width}x${t.height})`,
+  );
 }
