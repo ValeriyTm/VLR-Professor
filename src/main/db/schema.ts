@@ -42,6 +42,7 @@ export const examSettings = sqliteTable('exam_settings', {
   id: integer('id').primaryKey(),
   questionCount: integer('question_count').notNull(),
   timeLimitMin: integer('time_limit_min').notNull(),
+  practiceQuestionCount: integer('practice_question_count').notNull(),
 });
 
 export const gradeThresholds = sqliteTable('grade_thresholds', {

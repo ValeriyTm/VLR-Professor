@@ -91,6 +91,47 @@ describe('registerIpcHandlers', () => {
     }
   });
 
+  it('db:settings:setExam round-trip с practiceQuestionCount', async () => {
+    const handlers = setup();
+    const get = handlers.get('db:settings:getExam')!;
+    const set = handlers.get('db:settings:setExam')!;
+    const before = (await Promise.resolve(get(null))) as {
+      questionCount: number;
+      timeLimitMin: number;
+      practiceQuestionCount: number;
+    };
+    expect(before.practiceQuestionCount).toBe(10);
+    const saved = (await Promise.resolve(
+      set(null, {
+        questionCount: 12,
+        timeLimitMin: 40,
+        practiceQuestionCount: 7,
+      }),
+    )) as { practiceQuestionCount: number };
+    expect(saved.practiceQuestionCount).toBe(7);
+    const after = (await Promise.resolve(get(null))) as {
+      questionCount: number;
+      practiceQuestionCount: number;
+    };
+    expect(after.questionCount).toBe(12);
+    expect(after.practiceQuestionCount).toBe(7);
+    // невалидные значения отклоняются
+    expect(() =>
+      set(null, {
+        questionCount: 10,
+        timeLimitMin: 30,
+        practiceQuestionCount: 0,
+      }),
+    ).toThrow();
+    expect(() =>
+      set(null, {
+        questionCount: 10,
+        timeLimitMin: 30,
+        practiceQuestionCount: 31,
+      }),
+    ).toThrow();
+  });
+
   it('auth:verifyTeacherPassword works through handler', async () => {
     const { ipc, handlers } = createFakeIpc();
     registerIpcHandlers(ipc, {
@@ -350,7 +391,11 @@ describe('registerIpcHandlers', () => {
         note: '',
       })),
     );
-    setExamSettings(db, { questionCount: 5, timeLimitMin: 30 });
+    setExamSettings(db, {
+      questionCount: 5,
+      timeLimitMin: 30,
+      practiceQuestionCount: 10,
+    });
     addStudents(db, [
       { groupName: 'G', surname: 'S', name: 'N', patronymic: 'P' },
     ]);

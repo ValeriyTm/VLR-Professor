@@ -58,6 +58,46 @@ describe('initDatabase', () => {
     );
   });
 
+  it('seeds practice_question_count and migrates legacy exam_settings', () => {
+    // свежая БД: сид содержит practice_question_count = 10
+    initDatabase(dbPath);
+    const fresh = new Database(dbPath, { readonly: true });
+    const row = fresh.prepare('SELECT * FROM exam_settings').get() as Record<
+      string,
+      number
+    >;
+    expect(row.practice_question_count).toBe(10);
+    fresh.close();
+
+    // имитация БД до появления колонки
+    const legacyPath = path.join(dir, 'legacy.db');
+    const raw = new Database(legacyPath);
+    raw.exec(`
+      CREATE TABLE exam_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        question_count INTEGER NOT NULL,
+        time_limit_min INTEGER NOT NULL
+      );
+      INSERT INTO exam_settings (id, question_count, time_limit_min)
+      VALUES (1, 15, 45);
+    `);
+    raw.close();
+
+    initDatabase(legacyPath);
+
+    const check = new Database(legacyPath, { readonly: true });
+    const migrated = check
+      .prepare('SELECT * FROM exam_settings')
+      .get() as Record<string, number>;
+    expect(migrated.question_count).toBe(15);
+    expect(migrated.time_limit_min).toBe(45);
+    expect(migrated.practice_question_count).toBe(10);
+    check.close();
+
+    // идемпотентно
+    initDatabase(legacyPath);
+  });
+
   it('is idempotent and keeps existing settings', () => {
     initDatabase(dbPath);
     const raw = new Database(dbPath);

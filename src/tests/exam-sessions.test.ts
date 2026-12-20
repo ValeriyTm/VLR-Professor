@@ -37,12 +37,20 @@ describe('SessionStore', () => {
   let store: SessionStore;
   let studentId: number;
 
-  const seed = (questionCount: number, questionsN: number) => {
+  const seed = (
+    questionCount: number,
+    questionsN: number,
+    practiceQuestionCount = 10,
+  ) => {
     replaceAllQuestions(
       db,
       Array.from({ length: questionsN }, (_, i) => mkQuestion(i + 1)),
     );
-    setExamSettings(db, { questionCount, timeLimitMin: 30 });
+    setExamSettings(db, {
+      questionCount,
+      timeLimitMin: 30,
+      practiceQuestionCount,
+    });
     addStudents(db, [
       { groupName: 'G1', surname: 'Иванов', name: 'Иван', patronymic: 'И' },
     ]);
@@ -87,12 +95,32 @@ describe('SessionStore', () => {
   });
 
   it('createPractice: все вопросы главы, без таймера', () => {
-    seed(10, 6);
+    seed(10, 6, 6);
     const s = store.createPractice('Д1', 'Г1');
     expect(s.mode).toBe('practice');
     expect(s.questions).toHaveLength(6);
     expect(s.timeLimitMin).toBeNull();
     expect(s.insufficient).toBe(false);
+  });
+
+  it('createPractice: семплирует practiceQuestionCount случайных', () => {
+    seed(10, 20, 5);
+    const s = store.createPractice('Д1', 'Г1');
+    expect(s.questions).toHaveLength(5);
+    expect(s.insufficient).toBe(false);
+    const ids = new Set(s.questions.map((q) => q.id));
+    expect(ids.size).toBe(5);
+  });
+
+  it('createPractice: глава меньше N → все вопросы + insufficient', () => {
+    seed(10, 20, 8);
+    replaceAllQuestions(db, [
+      ...Array.from({ length: 20 }, (_, i) => mkQuestion(i + 1, 'Г1')),
+      ...Array.from({ length: 3 }, (_, i) => mkQuestion(i + 100, 'Г2')),
+    ]);
+    const s = store.createPractice('Д1', 'Г2');
+    expect(s.questions).toHaveLength(3);
+    expect(s.insufficient).toBe(true);
   });
 
   it('createPractice: пустая глава → ошибка', () => {
@@ -225,7 +253,11 @@ describe('SessionStore', () => {
       // легаси-вопрос без дисциплины — не должен попасть ни в одну сессию
       mkQuestion(999, 'Г1', ''),
     ]);
-    setExamSettings(db, { questionCount: 5, timeLimitMin: 30 });
+    setExamSettings(db, {
+      questionCount: 5,
+      timeLimitMin: 30,
+      practiceQuestionCount: 10,
+    });
     addStudents(db, [
       { groupName: 'G1', surname: 'Иванов', name: 'Иван', patronymic: 'И' },
     ]);

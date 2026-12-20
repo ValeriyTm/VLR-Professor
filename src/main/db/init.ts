@@ -28,7 +28,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS students_fio_group_unique
 CREATE TABLE IF NOT EXISTS exam_settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   question_count INTEGER NOT NULL,
-  time_limit_min INTEGER NOT NULL
+  time_limit_min INTEGER NOT NULL,
+  practice_question_count INTEGER NOT NULL DEFAULT 10
 );
 
 CREATE TABLE IF NOT EXISTS grade_thresholds (
@@ -94,9 +95,22 @@ export function initDatabase(dbPath: string): void {
       `ALTER TABLE exam_results ADD COLUMN discipline TEXT NOT NULL DEFAULT ''`,
     );
   }
+  const settingsCols = new Set(
+    (
+      db.prepare('PRAGMA table_info(exam_settings)').all() as {
+        name: string;
+      }[]
+    ).map((c) => c.name),
+  );
+  if (!settingsCols.has('practice_question_count')) {
+    db.exec(
+      `ALTER TABLE exam_settings ADD COLUMN practice_question_count INTEGER NOT NULL DEFAULT 10`,
+    );
+  }
   db.prepare(
-    `INSERT OR IGNORE INTO exam_settings (id, question_count, time_limit_min)
-     VALUES (1, 10, 30)`,
+    `INSERT OR IGNORE INTO exam_settings
+       (id, question_count, time_limit_min, practice_question_count)
+     VALUES (1, 10, 30, 10)`,
   ).run();
   db.prepare(
     `INSERT OR IGNORE INTO grade_thresholds

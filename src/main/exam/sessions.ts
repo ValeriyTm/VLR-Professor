@@ -12,7 +12,6 @@ import {
   computeScore,
   gradeFor,
   sampleQuestions,
-  shuffle,
   toPublicOptions,
   type Rng,
   type ServerQuestion,
@@ -67,10 +66,13 @@ export class SessionStore {
     if (all.length === 0) {
       throw new Error(`No questions in chapter "${chapter}"`);
     }
-    const questions = shuffle(all, this.rng).map(buildServerQuestion);
+    const count = getExamSettings(this.db)?.practiceQuestionCount ?? 10;
+    const questions = sampleQuestions(all, count, this.rng).map(
+      buildServerQuestion,
+    );
     return this.register('practice', null, discipline, questions, {
       timeLimitMin: null,
-      insufficient: false,
+      insufficient: all.length < count,
     });
   }
 

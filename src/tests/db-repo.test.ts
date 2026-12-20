@@ -142,13 +142,41 @@ describe('db repositories', () => {
 
   it('validates exam settings ranges', () => {
     expect(getExamSettings(db)?.questionCount).toBe(10);
-    setExamSettings(db, { questionCount: 15, timeLimitMin: 45 });
+    expect(getExamSettings(db)?.practiceQuestionCount).toBe(10);
+    setExamSettings(db, {
+      questionCount: 15,
+      timeLimitMin: 45,
+      practiceQuestionCount: 8,
+    });
     expect(getExamSettings(db)?.questionCount).toBe(15);
+    expect(getExamSettings(db)?.practiceQuestionCount).toBe(8);
     expect(() =>
-      setExamSettings(db, { questionCount: 100, timeLimitMin: 45 }),
+      setExamSettings(db, {
+        questionCount: 100,
+        timeLimitMin: 45,
+        practiceQuestionCount: 10,
+      }),
     ).toThrow();
     expect(() =>
-      setExamSettings(db, { questionCount: 10, timeLimitMin: 5 }),
+      setExamSettings(db, {
+        questionCount: 10,
+        timeLimitMin: 5,
+        practiceQuestionCount: 10,
+      }),
+    ).toThrow();
+    expect(() =>
+      setExamSettings(db, {
+        questionCount: 10,
+        timeLimitMin: 30,
+        practiceQuestionCount: 0,
+      }),
+    ).toThrow();
+    expect(() =>
+      setExamSettings(db, {
+        questionCount: 10,
+        timeLimitMin: 30,
+        practiceQuestionCount: 31,
+      }),
     ).toThrow();
   });
 

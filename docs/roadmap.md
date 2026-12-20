@@ -48,4 +48,4 @@
 - [x] installer-ui — архивирован (`archive/2026-12-20-installer-ui`)
 - [x] question-fields — архивирован (`archive/2026-12-20-question-fields`)
 - [x] student-disciplines — архивирован (`archive/2026-12-20-student-disciplines`)
-- [ ] practice-size — предложен, не начат
+- [x] practice-size — архивирован (`archive/2026-12-20-practice-size`)

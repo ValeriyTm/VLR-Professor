@@ -182,6 +182,7 @@ export function setStudentPasswordHash(
 export const examSettingsSchema = z.object({
   questionCount: z.number().int().min(5).max(30),
   timeLimitMin: z.number().int().min(10).max(60),
+  practiceQuestionCount: z.number().int().min(1).max(30),
 });
 
 export function getExamSettings(db: Db) {
@@ -191,7 +192,11 @@ export function getExamSettings(db: Db) {
 export function setExamSettings(db: Db, input: unknown) {
   const v = examSettingsSchema.parse(input);
   db.update(examSettings)
-    .set({ questionCount: v.questionCount, timeLimitMin: v.timeLimitMin })
+    .set({
+      questionCount: v.questionCount,
+      timeLimitMin: v.timeLimitMin,
+      practiceQuestionCount: v.practiceQuestionCount,
+    })
     .where(eq(examSettings.id, 1))
     .run();
   return getExamSettings(db);

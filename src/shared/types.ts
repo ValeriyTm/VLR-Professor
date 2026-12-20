@@ -25,6 +25,7 @@ export interface StudentInput {
 export interface ExamSettings {
   questionCount: number;
   timeLimitMin: number;
+  practiceQuestionCount: number;
 }
 
 export interface GradeThresholds {
