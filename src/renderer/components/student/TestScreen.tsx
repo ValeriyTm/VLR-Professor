@@ -41,6 +41,7 @@ export default function TestScreen({
   const [exitOpen, setExitOpen] = useState(false);
   const [warnCount, setWarnCount] = useState(0);
   const [warnOpen, setWarnOpen] = useState(false);
+  const [unansweredOpen, setUnansweredOpen] = useState(false);
   const finishedRef = useRef(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -149,18 +150,27 @@ export default function TestScreen({
   const current = questions[index];
   const isLast = index === questions.length - 1;
   const currentAnswer = answers[current?.id];
+  const unanswered = questions.filter((q) => answers[q.id] === undefined);
 
   const selectOption = (key: OptionKey) => {
     setAnswers((a) => ({ ...a, [current.id]: key }));
   };
 
-  const next = () => {
-    if (!currentAnswer) return;
-    if (isLast) {
-      void finish('completed');
-    } else {
-      setIndex((i) => i + 1);
+  const tryFinish = () => {
+    if (unanswered.length > 0) {
+      setUnansweredOpen(true);
+      return;
     }
+    void finish('completed');
+  };
+
+  const next = () => {
+    if (isLast) {
+      tryFinish();
+      return;
+    }
+    if (!currentAnswer) return;
+    setIndex((i) => i + 1);
   };
 
   const confirmExit = async () => {
@@ -205,20 +215,28 @@ export default function TestScreen({
       </header>
 
       <div className="flex flex-1 flex-col items-center gap-6 overflow-auto px-6 py-8">
-        <div className="flex gap-2">
-          {questions.map((q, i) => (
-            <span
-              key={q.id}
-              className={cn(
-                'flex h-8 w-8 items-center justify-center rounded border text-sm',
-                i === index && 'border-primary bg-primary/20 font-bold',
-                i < index && 'border-border text-muted-foreground',
-                i > index && 'border-border/50 text-muted-foreground/50',
-              )}
-            >
-              {i + 1}
-            </span>
-          ))}
+        <div className="flex flex-wrap justify-center gap-2">
+          {questions.map((q, i) => {
+            const answered = answers[q.id] !== undefined;
+            return (
+              <button
+                key={q.id}
+                onClick={() => setIndex(i)}
+                className={cn(
+                  'flex h-8 w-8 items-center justify-center rounded border text-sm transition-colors',
+                  i === index && 'border-primary bg-primary/20 font-bold',
+                  i !== index &&
+                    answered &&
+                    'border-primary/60 text-foreground',
+                  i !== index &&
+                    !answered &&
+                    'border-border/50 text-muted-foreground/50',
+                )}
+              >
+                {i + 1}
+              </button>
+            );
+          })}
         </div>
 
         <p className="max-w-2xl text-center text-lg">
@@ -243,9 +261,19 @@ export default function TestScreen({
           ))}
         </div>
 
-        <Button onClick={next} disabled={!currentAnswer} className="mt-4">
-          {isLast ? 'Завершить' : 'Далее'}
-        </Button>
+        <div className="mt-4 flex gap-2">
+          {!isLast && (
+            <Button
+              variant="outline"
+              onClick={() => setIndex((i) => i + 1)}
+            >
+              Пропустить
+            </Button>
+          )}
+          <Button onClick={next} disabled={!isLast && !currentAnswer}>
+            {isLast ? 'Завершить' : 'Далее'}
+          </Button>
+        </div>
       </div>
 
       <Dialog open={exitOpen} onOpenChange={setExitOpen}>
@@ -264,6 +292,31 @@ export default function TestScreen({
             </Button>
             <Button variant="destructive" onClick={confirmExit}>
               Выйти
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={unansweredOpen} onOpenChange={setUnansweredOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Не все вопросы отвечены</DialogTitle>
+            <DialogDescription>
+              Без ответа осталось вопросов: {unanswered.length}. Завершить
+              тест?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setUnansweredOpen(false)}>
+              Вернуться к вопросам
+            </Button>
+            <Button
+              onClick={() => {
+                setUnansweredOpen(false);
+                void finish('completed');
+              }}
+            >
+              Завершить
             </Button>
           </DialogFooter>
         </DialogContent>

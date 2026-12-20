@@ -52,4 +52,4 @@
 - [x] student-disciplines — архивирован (`archive/2026-12-20-student-disciplines`)
 - [x] practice-size — архивирован (`archive/2026-12-20-practice-size`)
 - [x] stats-merge — архивирован (`archive/2026-12-20-stats-merge`)
-- [ ] question-skip — предложен, не начат
+- [x] question-skip — архивирован ()
