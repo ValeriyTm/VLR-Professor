@@ -252,7 +252,7 @@ export default function TestScreen({
                 src={`vlr-img://img/${encodeURIComponent(current.image)}`}
                 alt=""
                 onError={() => setBrokenImageId(current.id)}
-                className="relative max-h-full max-w-full rounded-md border border-border object-contain transition-transform duration-200 hover:scale-[1.3] hover:z-10"
+                className="relative max-h-full max-w-full rounded-md border border-border object-contain transition-transform duration-200 hover:scale-[1.45] hover:z-10"
               />
             </div>
           ))}
