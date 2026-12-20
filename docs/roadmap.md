@@ -42,4 +42,4 @@
 - [x] custom-titlebar — архивирован (`archive/2026-12-19-custom-titlebar`)
 - [x] ci-release — архивирован (`archive/2026-12-19-ci-release`)
 - [x] first-run-setup — архивирован (`archive/2026-12-20-first-run-setup`)
-- [ ] installer-ui — предложен, не начат
+- [x] installer-ui — архивирован (`archive/2026-12-20-installer-ui`)
