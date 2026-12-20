@@ -1,6 +1,6 @@
 appId: com.valeriytm.vlrprofessor
 productName: VLR Professor
 # Публикацией в GitHub Releases управляет release.yml (gh release upload).
-# Без этого electron-builder видит тег v* и пытается публиковать сам,
-# падая на отсутствующем GH_TOKEN.
-publish: never
+# null отключает publish-конфиги electron-builder: на теге v* он иначе
+# пытается публиковать сам и падает без GH_TOKEN.
+publish: null
