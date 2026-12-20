@@ -21,7 +21,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "rebuild": "electron-rebuild -f -w better-sqlite3",
-    "icon": "node scripts/make-icon.mjs"
+    "icon": "node scripts/make-icon.mjs && node scripts/make-installer-art.mjs"
   },
   "devDependencies": {
     "@electron-forge/cli": "^8.1.2",
@@ -40,6 +40,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "drizzle-kit": "^0.31.11",
     "electron": "^45.8.1",
+    "electron-forge-maker-nsis": "^26.18.1",
     "jimp": "^2.3.1",
     "oxfmt": "^0.71.0",
     "oxlint": "^1.98.0",

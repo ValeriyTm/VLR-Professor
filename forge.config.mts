@@ -1,6 +1,6 @@
 import type { ForgeConfig } from '@electron-forge/shared-types';
-import { MakerSquirrel } from '@electron-forge/maker-squirrel';
 import { MakerZIP } from '@electron-forge/maker-zip';
+import { MakerNsis } from 'electron-forge-maker-nsis';
 import { VitePlugin } from '@electron-forge/plugin-vite';
 import { FusesPlugin } from '@electron-forge/plugin-fuses';
 import { FuseV1Options, FuseVersion } from '@electron/fuses';
@@ -34,12 +34,20 @@ const config: ForgeConfig = {
   },
   rebuildConfig: {},
   makers: [
-    new MakerSquirrel({
-      setupIcon: 'build/icon.ico',
-      iconUrl:
-        'https://raw.githubusercontent.com/ValeriyTm/VLR-Professor/main/build/icon.ico',
-      authors: 'Valeriy <tamvalera@gmail.com>',
-      description: 'VLR Professor — desktop testing app',
+    new MakerNsis({
+      oneClick: false,
+      perMachine: false,
+      allowToChangeInstallationDirectory: true,
+      createDesktopShortcut: false,
+      createStartMenuShortcut: true,
+      runAfterFinish: true,
+      artifactName: '${productName}-${version} Setup.${ext}',
+      include: 'build/installer.nsh',
+      installerIcon: 'build/icon.ico',
+      uninstallerIcon: 'build/icon.ico',
+      installerSidebar: 'build/installerSidebar.bmp',
+      uninstallerSidebar: 'build/uninstallerSidebar.bmp',
+      installerHeader: 'build/installerHeader.bmp',
     }),
     new MakerZIP({}, ['win32']),
   ],

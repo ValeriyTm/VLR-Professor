@@ -45,6 +45,6 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           gh release create "$tag" --generate-notes --verify-tag || true
           gh release upload "$tag" \
-            "out/make/squirrel.windows/x64/"*Setup.exe \
+            "out/make/"*Setup.exe \
             "out/make/zip/win32/x64/"*.zip \
             --clobber
