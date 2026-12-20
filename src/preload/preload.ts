@@ -21,8 +21,11 @@ const api: AppApi = {
   db: {
     questions: {
       replaceAll: (rows) => ipcRenderer.invoke('db:questions:replaceAll', rows),
-      list: (chapter) => ipcRenderer.invoke('db:questions:list', chapter),
-      chapters: () => ipcRenderer.invoke('db:questions:chapters'),
+      list: (chapter, discipline) =>
+        ipcRenderer.invoke('db:questions:list', chapter, discipline),
+      chapters: (discipline) =>
+        ipcRenderer.invoke('db:questions:chapters', discipline),
+      disciplines: () => ipcRenderer.invoke('db:questions:disciplines'),
     },
     students: {
       add: (rows) => ipcRenderer.invoke('db:students:add', rows),

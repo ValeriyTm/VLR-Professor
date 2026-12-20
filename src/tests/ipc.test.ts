@@ -50,6 +50,7 @@ describe('registerIpcHandlers', () => {
       'db:questions:replaceAll',
       'db:questions:list',
       'db:questions:chapters',
+      'db:questions:disciplines',
       'db:students:add',
       'db:students:list',
       'db:students:get',
@@ -180,7 +181,7 @@ describe('registerIpcHandlers', () => {
     const file = path.join(dir, 'q.xlsx');
     await writeXlsxFile([
       [...QUESTIONS_HEADER],
-      ['Г1', 'Вопрос?', 'a', 'b', 'c', 'd', 1],
+      ['Физика', 'Г1', 'Вопрос?', 'a', 'b', 'c', 'd', 1, ''],
     ]).toFile(file);
     const res = (await Promise.resolve(
       handlers.get('questions:importFile')!(null, file),
@@ -240,6 +241,7 @@ describe('registerIpcHandlers', () => {
     const { readSheet } = await import('read-excel-file/node');
     replaceAllQuestions(db, [
       {
+        discipline: 'Д1',
         chapter: 'Г1',
         text: 'Q',
         optionA: 'a',
@@ -247,6 +249,7 @@ describe('registerIpcHandlers', () => {
         optionC: 'c',
         optionD: 'd',
         correctAnswer: 1,
+        note: '',
       },
     ]);
     addStudents(db, [
@@ -334,6 +337,7 @@ describe('registerIpcHandlers', () => {
     replaceAllQuestions(
       db,
       Array.from({ length: 10 }, (_, i) => ({
+        discipline: 'Д1',
         chapter: 'Г1',
         text: `Q${i}`,
         optionA: 'a',
@@ -341,6 +345,7 @@ describe('registerIpcHandlers', () => {
         optionC: 'c',
         optionD: 'd',
         correctAnswer: 1,
+        note: '',
       })),
     );
     setExamSettings(db, { questionCount: 5, timeLimitMin: 30 });
@@ -399,6 +404,7 @@ describe('registerIpcHandlers', () => {
     replaceAllQuestions(
       db,
       Array.from({ length: 10 }, (_, i) => ({
+        discipline: 'Д1',
         chapter: 'Г1',
         text: `Q${i}`,
         optionA: 'a',
@@ -406,6 +412,7 @@ describe('registerIpcHandlers', () => {
         optionC: 'c',
         optionD: 'd',
         correctAnswer: 1,
+        note: '',
       })),
     );
     addStudents(db, [
@@ -433,6 +440,7 @@ describe('registerIpcHandlers', () => {
     const { replaceAllQuestions } = await import('../main/db/repo');
     replaceAllQuestions(db, [
       {
+        discipline: 'Д1',
         chapter: 'Глава X',
         text: 'Q',
         optionA: 'a',
@@ -440,6 +448,7 @@ describe('registerIpcHandlers', () => {
         optionC: 'c',
         optionD: 'd',
         correctAnswer: 2,
+        note: '',
       },
     ]);
     const createP = handlers.get('exam:createPractice')!;
@@ -463,6 +472,7 @@ describe('registerIpcHandlers', () => {
     replaceAllQuestions(
       db,
       Array.from({ length: 10 }, (_, i) => ({
+        discipline: 'Д1',
         chapter: 'Г1',
         text: `Q${i}`,
         optionA: 'a',
@@ -470,6 +480,7 @@ describe('registerIpcHandlers', () => {
         optionC: 'c',
         optionD: 'd',
         correctAnswer: 1,
+        note: '',
       })),
     );
     addStudents(db, [

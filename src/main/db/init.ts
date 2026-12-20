@@ -3,8 +3,10 @@ import Database from 'better-sqlite3';
 const DDL = `
 CREATE TABLE IF NOT EXISTS questions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
+  discipline TEXT NOT NULL DEFAULT '',
   chapter TEXT NOT NULL,
   text TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT '',
   option_a TEXT NOT NULL,
   option_b TEXT NOT NULL,
   option_c TEXT NOT NULL,
@@ -64,6 +66,21 @@ export function initDatabase(dbPath: string): void {
   db.pragma('journal_mode = WAL');
   db.pragma('foreign_keys = ON');
   db.exec(DDL);
+  // Дополнение существующих БД, созданных до появления колонок
+  // discipline/note (миграционного фреймворка нет — guarded ALTER).
+  const questionCols = new Set(
+    (
+      db.prepare('PRAGMA table_info(questions)').all() as { name: string }[]
+    ).map((c) => c.name),
+  );
+  if (!questionCols.has('discipline')) {
+    db.exec(
+      `ALTER TABLE questions ADD COLUMN discipline TEXT NOT NULL DEFAULT ''`,
+    );
+  }
+  if (!questionCols.has('note')) {
+    db.exec(`ALTER TABLE questions ADD COLUMN note TEXT NOT NULL DEFAULT ''`);
+  }
   db.prepare(
     `INSERT OR IGNORE INTO exam_settings (id, question_count, time_limit_min)
      VALUES (1, 10, 30)`,

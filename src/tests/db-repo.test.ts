@@ -7,6 +7,7 @@ import {
   replaceAllQuestions,
   listQuestions,
   listChapters,
+  listDisciplines,
   addStudents,
   listStudents,
   deleteStudent,
@@ -24,6 +25,7 @@ import { examResults } from '../main/db/schema';
 const q = (
   over: Partial<Parameters<typeof replaceAllQuestions>[1][number]> = {},
 ) => ({
+  discipline: 'Физика',
   chapter: 'Глава 1',
   text: 'Вопрос?',
   optionA: 'A',
@@ -31,6 +33,7 @@ const q = (
   optionC: 'C',
   optionD: 'D',
   correctAnswer: 2,
+  note: '',
   ...over,
 });
 
@@ -53,11 +56,44 @@ describe('db repositories', () => {
   it('replaces all questions atomically and filters by chapter', () => {
     replaceAllQuestions(db, [q({ chapter: 'A' }), q({ chapter: 'B' })]);
     expect(listQuestions(db)).toHaveLength(2);
-    expect(listQuestions(db, 'A')).toHaveLength(1);
+    expect(listQuestions(db, { chapter: 'A' })).toHaveLength(1);
     expect(listChapters(db)).toEqual(['A', 'B']);
     replaceAllQuestions(db, [q({ chapter: 'C' })]);
     expect(listQuestions(db)).toHaveLength(1);
     expect(listQuestions(db)[0].chapter).toBe('C');
+  });
+
+  it('stores discipline/note and filters+sorts by discipline', () => {
+    replaceAllQuestions(db, [
+      q({ discipline: 'Биология', chapter: 'Г2', text: 'б1' }),
+      q({ discipline: 'Физика', chapter: 'Г2', text: 'ф2' }),
+      q({ discipline: 'Физика', chapter: 'Г1', text: 'ф1', note: 'н' }),
+      // вопрос без дисциплины (легаси) — не должен попадать в список дисциплин
+      q({ discipline: '', chapter: 'Г9', text: 'легаси' }),
+    ]);
+    const all = listQuestions(db);
+    // порядок: discipline asc, chapter asc, id asc
+    // (пустая дисциплина легаси-записи сортируется первой)
+    expect(all.map((r) => `${r.discipline}|${r.chapter}`)).toEqual([
+      '|Г9',
+      'Биология|Г2',
+      'Физика|Г1',
+      'Физика|Г2',
+    ]);
+    expect(all[2].note).toBe('н');
+
+    expect(listQuestions(db, { discipline: 'Физика' })).toHaveLength(2);
+    expect(
+      listQuestions(db, { discipline: 'Физика', chapter: 'Г1' }),
+    ).toHaveLength(1);
+    expect(listQuestions(db, { discipline: 'Химия' })).toHaveLength(0);
+
+    // список глав сужается выбранной дисциплиной
+    expect(listChapters(db, 'Физика')).toEqual(['Г1', 'Г2']);
+    expect(listChapters(db, 'Биология')).toEqual(['Г2']);
+    expect(listChapters(db)).toEqual(['Г1', 'Г2', 'Г9']);
+
+    expect(listDisciplines(db)).toEqual(['Биология', 'Физика']);
   });
 
   it('deduplicates students by ФИО+группа', () => {

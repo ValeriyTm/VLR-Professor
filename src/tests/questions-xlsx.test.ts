@@ -18,6 +18,7 @@ function validRow(
   overrides: Record<number, string | number> = {},
 ): (string | number)[] {
   const row: (string | number)[] = [
+    'Физика',
     'Глава 1',
     'Текст вопроса?',
     'Вариант A',
@@ -25,21 +26,36 @@ function validRow(
     'Вариант C',
     'Вариант D',
     2,
+    '',
   ];
   for (const [k, v] of Object.entries(overrides)) row[Number(k)] = v;
   return row;
 }
+
+// заголовок без опциональной колонки «Примечание»
+const HEADER_NO_NOTE = HEADER.filter((h) => h !== 'Примечание');
+// заголовок старого формата (без «Дисциплины» и «Примечания»)
+const HEADER_LEGACY = [
+  'Глава',
+  'Вопрос',
+  'A',
+  'B',
+  'C',
+  'D',
+  'Правильный ответ',
+];
 
 describe('parseQuestionsSheet', () => {
   it('разбирает валидный лист', () => {
     const { valid, skipped } = parseQuestionsSheet([
       HEADER,
       validRow(),
-      validRow({ 1: 'Другой вопрос', 6: '3' }),
+      validRow({ 2: 'Другой вопрос', 7: '3' }),
     ]);
     expect(skipped).toHaveLength(0);
     expect(valid).toHaveLength(2);
     expect(valid[0]).toMatchObject({
+      discipline: 'Физика',
       chapter: 'Глава 1',
       correctAnswer: 2,
     });
@@ -50,12 +66,13 @@ describe('parseQuestionsSheet', () => {
     const { valid, skipped } = parseQuestionsSheet([
       HEADER,
       validRow(),
-      validRow({ 1: '' }), // пустой вопрос, строка 3
-      validRow({ 6: 7 }), // ответ вне 1-4, строка 4
-      validRow({ 6: 'x' }), // не число, строка 5
+      validRow({ 2: '' }), // пустой вопрос, строка 3
+      validRow({ 7: 7 }), // ответ вне 1-4, строка 4
+      validRow({ 7: 'x' }), // не число, строка 5
+      validRow({ 0: '' }), // пустая дисциплина, строка 6
     ]);
     expect(valid).toHaveLength(1);
-    expect(skipped.map((s) => s.row)).toEqual([3, 4, 5]);
+    expect(skipped.map((s) => s.row)).toEqual([3, 4, 5, 6]);
     expect(skipped[0].reason).toContain('пустые');
     expect(skipped[1].reason).toContain('1–4');
   });
@@ -69,10 +86,35 @@ describe('parseQuestionsSheet', () => {
     ).toThrow(/Отсутствуют колонки/);
   });
 
+  it('отклоняет файл старого формата без «Дисциплины»', () => {
+    const legacyRow = ['Глава 1', 'Вопрос?', 'a', 'b', 'c', 'd', 1];
+    expect(() => parseQuestionsSheet([HEADER_LEGACY, legacyRow])).toThrow(
+      /Отсутствуют колонки.*Дисциплина/,
+    );
+  });
+
+  it('«Примечание» опционально: колонка может отсутствовать', () => {
+    // строка без ячейки примечания (8 колонок вместо 9)
+    const row = validRow().slice(0, 8);
+    const { valid, skipped } = parseQuestionsSheet([HEADER_NO_NOTE, row]);
+    expect(skipped).toHaveLength(0);
+    expect(valid).toHaveLength(1);
+    expect(valid[0].note).toBe('');
+  });
+
+  it('сохраняет дисциплину и примечание из файла', () => {
+    const { valid } = parseQuestionsSheet([
+      HEADER,
+      validRow({ 0: 'Химия', 8: 'Сложный вопрос' }),
+    ]);
+    expect(valid[0].discipline).toBe('Химия');
+    expect(valid[0].note).toBe('Сложный вопрос');
+  });
+
   it('обрезает пробелы в ячейках', () => {
     const { valid } = parseQuestionsSheet([
       HEADER,
-      validRow({ 0: '  Гл. 1  ' }),
+      validRow({ 1: '  Гл. 1  ' }),
     ]);
     expect(valid[0].chapter).toBe('Гл. 1');
   });
@@ -99,7 +141,7 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
     await writeXlsxFile([
       HEADER,
       validRow(),
-      validRow({ 1: 'В2?', 6: 4 }),
+      validRow({ 2: 'В2?', 7: 4 }),
     ]).toFile(file);
 
     const res = await importQuestionsFile(file, db);
@@ -109,7 +151,7 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
 
     // повторный импорт другого файла — полная перезапись
     const file2 = join(dir, 'q2.xlsx');
-    await writeXlsxFile([HEADER, validRow({ 1: 'Только один' })]).toFile(file2);
+    await writeXlsxFile([HEADER, validRow({ 2: 'Только один' })]).toFile(file2);
     const res2 = await importQuestionsFile(file2, db);
     expect(res2.loaded).toBe(1);
     expect(listQuestions(db)).toHaveLength(1);
@@ -118,7 +160,7 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
 
   it('пропускает невалидные строки и возвращает их', async () => {
     const file = join(dir, 'q.xlsx');
-    await writeXlsxFile([HEADER, validRow(), validRow({ 1: '' })]).toFile(file);
+    await writeXlsxFile([HEADER, validRow(), validRow({ 2: '' })]).toFile(file);
     const res = await importQuestionsFile(file, db);
     expect(res.loaded).toBe(1);
     expect(res.skipped).toEqual([
@@ -128,7 +170,7 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
 
   it('ошибка при файле без валидных строк — БД не меняется', async () => {
     const file = join(dir, 'bad.xlsx');
-    await writeXlsxFile([HEADER, validRow({ 6: 9 })]).toFile(file);
+    await writeXlsxFile([HEADER, validRow({ 7: 9 })]).toFile(file);
     await expect(importQuestionsFile(file, db)).rejects.toThrow(/нет валидных/);
     expect(listQuestions(db)).toHaveLength(0);
   });

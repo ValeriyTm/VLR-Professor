@@ -1,6 +1,7 @@
 import type { QuestionInput } from '../db/repo';
 
 export const QUESTIONS_HEADER = [
+  'Дисциплина',
   'Глава',
   'Вопрос',
   'A',
@@ -8,7 +9,11 @@ export const QUESTIONS_HEADER = [
   'C',
   'D',
   'Правильный ответ',
+  'Примечание',
 ] as const;
+
+// «Примечание» — единственная опциональная колонка
+const REQUIRED_HEADER = QUESTIONS_HEADER.filter((h) => h !== 'Примечание');
 
 export interface SkippedRow {
   row: number;
@@ -27,11 +32,12 @@ function cellToString(value: unknown): string {
 
 export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
   const header = (rows[0] ?? []).map(cellToString);
-  const missing = QUESTIONS_HEADER.filter((col) => !header.includes(col));
+  const missing = REQUIRED_HEADER.filter((col) => !header.includes(col));
   if (missing.length > 0) {
     throw new Error(`Отсутствуют колонки: ${missing.join(', ')}`);
   }
-  const idx = QUESTIONS_HEADER.map((col) => header.indexOf(col));
+  const idx = REQUIRED_HEADER.map((col) => header.indexOf(col));
+  const noteIdx = header.indexOf('Примечание');
 
   const valid: QuestionInput[] = [];
   const skipped: SkippedRow[] = [];
@@ -39,15 +45,18 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
   for (let i = 1; i < rows.length; i++) {
     const rowNumber = i + 1;
     const cells = rows[i] ?? [];
-    const chapter = cellToString(cells[idx[0]]);
-    const text = cellToString(cells[idx[1]]);
-    const optionA = cellToString(cells[idx[2]]);
-    const optionB = cellToString(cells[idx[3]]);
-    const optionC = cellToString(cells[idx[4]]);
-    const optionD = cellToString(cells[idx[5]]);
-    const answerRaw = cellToString(cells[idx[6]]);
+    const discipline = cellToString(cells[idx[0]]);
+    const chapter = cellToString(cells[idx[1]]);
+    const text = cellToString(cells[idx[2]]);
+    const optionA = cellToString(cells[idx[3]]);
+    const optionB = cellToString(cells[idx[4]]);
+    const optionC = cellToString(cells[idx[5]]);
+    const optionD = cellToString(cells[idx[6]]);
+    const answerRaw = cellToString(cells[idx[7]]);
+    const note = noteIdx === -1 ? '' : cellToString(cells[noteIdx]);
 
     const empty = [
+      discipline,
       chapter,
       text,
       optionA,
@@ -72,6 +81,7 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
     }
 
     valid.push({
+      discipline,
       chapter,
       text,
       optionA,
@@ -79,6 +89,7 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
       optionC,
       optionD,
       correctAnswer: answerNum,
+      note,
     });
   }
 

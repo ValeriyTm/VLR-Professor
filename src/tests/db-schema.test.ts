@@ -90,6 +90,52 @@ describe('initDatabase', () => {
     raw.close();
   });
 
+  it('adds discipline/note to legacy questions table without data loss', () => {
+    // имитация БД, созданной до появления новых колонок
+    const raw = new Database(dbPath);
+    raw.exec(`
+      CREATE TABLE questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chapter TEXT NOT NULL,
+        text TEXT NOT NULL,
+        option_a TEXT NOT NULL,
+        option_b TEXT NOT NULL,
+        option_c TEXT NOT NULL,
+        option_d TEXT NOT NULL,
+        correct_answer INTEGER NOT NULL CHECK (correct_answer BETWEEN 1 AND 4)
+      );
+      INSERT INTO questions (chapter, text, option_a, option_b, option_c, option_d, correct_answer)
+      VALUES ('Г1', 'Старый вопрос?', 'a', 'b', 'c', 'd', 1);
+    `);
+    raw.close();
+
+    initDatabase(dbPath);
+
+    const check = new Database(dbPath, { readonly: true });
+    const cols = (
+      check.prepare('PRAGMA table_info(questions)').all() as {
+        name: string;
+      }[]
+    ).map((c) => c.name);
+    expect(cols).toEqual(expect.arrayContaining(['discipline', 'note']));
+    const row = check.prepare('SELECT * FROM questions').get() as Record<
+      string,
+      unknown
+    >;
+    expect(row.text).toBe('Старый вопрос?');
+    expect(row.discipline).toBe('');
+    expect(row.note).toBe('');
+    check.close();
+
+    // повторный запуск идемпотентен
+    initDatabase(dbPath);
+    const check2 = new Database(dbPath, { readonly: true });
+    expect(check2.prepare('SELECT COUNT(*) c FROM questions').get()).toEqual({
+      c: 1,
+    });
+    check2.close();
+  });
+
   it('exam_results references students and stores snapshot ФИО', () => {
     initDatabase(dbPath);
     const raw = new Database(dbPath);

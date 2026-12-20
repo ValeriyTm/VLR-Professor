@@ -7,8 +7,10 @@ import {
 
 export const questions = sqliteTable('questions', {
   id: integer('id').primaryKey({ autoIncrement: true }),
+  discipline: text('discipline').notNull().default(''),
   chapter: text('chapter').notNull(),
   text: text('text').notNull(),
+  note: text('note').notNull().default(''),
   optionA: text('option_a').notNull(),
   optionB: text('option_b').notNull(),
   optionC: text('option_c').notNull(),

@@ -1,6 +1,8 @@
 export interface QuestionInput {
+  discipline: string;
   chapter: string;
   text: string;
+  note?: string;
   optionA: string;
   optionB: string;
   optionC: string;
@@ -10,6 +12,7 @@ export interface QuestionInput {
 
 export interface QuestionRecord extends QuestionInput {
   id: number;
+  note: string;
 }
 
 export interface StudentInput {
@@ -143,8 +146,9 @@ export interface AppApi {
   db: {
     questions: {
       replaceAll(rows: QuestionInput[]): Promise<void>;
-      list(chapter?: string): Promise<QuestionRecord[]>;
-      chapters(): Promise<string[]>;
+      list(chapter?: string, discipline?: string): Promise<QuestionRecord[]>;
+      chapters(discipline?: string): Promise<string[]>;
+      disciplines(): Promise<string[]>;
     };
     students: {
       add(rows: StudentInput[]): Promise<{ added: number; duplicates: number }>;

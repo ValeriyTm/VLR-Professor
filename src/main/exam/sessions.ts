@@ -59,7 +59,7 @@ export class SessionStore {
   }
 
   createPractice(chapter: string): ExamSessionInfo {
-    const all = listQuestions(this.db, chapter);
+    const all = listQuestions(this.db, { chapter });
     if (all.length === 0) {
       throw new Error(`No questions in chapter "${chapter}"`);
     }

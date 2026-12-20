@@ -3,7 +3,7 @@ import {
   type BetterSQLite3Database,
 } from 'drizzle-orm/better-sqlite3';
 import Database from 'better-sqlite3';
-import { eq, asc, and } from 'drizzle-orm';
+import { eq, ne, asc, and } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   questions,
@@ -37,6 +37,7 @@ export function createDb(dbPath: string): Db {
 // ---------- questions ----------
 
 export const questionInputSchema = z.object({
+  discipline: z.string().min(1),
   chapter: z.string().min(1),
   text: z.string().min(1),
   optionA: z.string().min(1),
@@ -44,6 +45,7 @@ export const questionInputSchema = z.object({
   optionC: z.string().min(1),
   optionD: z.string().min(1),
   correctAnswer: z.number().int().min(1).max(4),
+  note: z.string().optional(),
 });
 export type QuestionInput = z.infer<typeof questionInputSchema>;
 
@@ -56,29 +58,52 @@ export function replaceAllQuestions(db: Db, rows: QuestionInput[]): void {
   });
 }
 
-export function listQuestions(db: Db, chapter?: string) {
-  if (chapter === undefined) {
-    return db
-      .select()
-      .from(questions)
-      .orderBy(asc(questions.chapter), asc(questions.id))
-      .all();
-  }
+export function listQuestions(
+  db: Db,
+  filters: { chapter?: string; discipline?: string } = {},
+) {
+  const conditions = [
+    filters.chapter === undefined
+      ? undefined
+      : eq(questions.chapter, filters.chapter),
+    filters.discipline === undefined
+      ? undefined
+      : eq(questions.discipline, filters.discipline),
+  ].filter((c) => c !== undefined);
   return db
     .select()
     .from(questions)
-    .where(eq(questions.chapter, chapter))
-    .orderBy(asc(questions.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(
+      asc(questions.discipline),
+      asc(questions.chapter),
+      asc(questions.id),
+    )
     .all();
 }
 
-export function listChapters(db: Db): string[] {
+export function listChapters(db: Db, discipline?: string): string[] {
   const rows = db
     .selectDistinct({ chapter: questions.chapter })
     .from(questions)
+    .where(
+      discipline === undefined
+        ? undefined
+        : eq(questions.discipline, discipline),
+    )
     .orderBy(asc(questions.chapter))
     .all();
   return rows.map((r) => r.chapter);
+}
+
+export function listDisciplines(db: Db): string[] {
+  const rows = db
+    .selectDistinct({ discipline: questions.discipline })
+    .from(questions)
+    .where(ne(questions.discipline, ''))
+    .orderBy(asc(questions.discipline))
+    .all();
+  return rows.map((r) => r.discipline);
 }
 
 // ---------- students ----------

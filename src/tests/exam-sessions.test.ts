@@ -14,6 +14,7 @@ import {
 import { SessionStore } from '../main/exam/sessions';
 
 const mkQuestion = (i: number, chapter = 'Г1'): QuestionInput => ({
+  discipline: 'Д1',
   chapter,
   text: `Вопрос ${i}`,
   optionA: 'a',

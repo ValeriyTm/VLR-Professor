@@ -6,6 +6,7 @@ import {
   replaceAllQuestions,
   listQuestions,
   listChapters,
+  listDisciplines,
   addStudents,
   listStudents,
   getStudent,
@@ -115,10 +116,13 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   ipc.handle('db:questions:replaceAll', (_e, rows: unknown) => {
     replaceAllQuestions(db, z.array(questionInputSchema).parse(rows));
   });
-  ipc.handle('db:questions:list', (_e, chapter?: string) =>
-    listQuestions(db, chapter),
+  ipc.handle('db:questions:list', (_e, chapter?: string, discipline?: string) =>
+    listQuestions(db, { chapter, discipline }),
   );
-  ipc.handle('db:questions:chapters', () => listChapters(db));
+  ipc.handle('db:questions:chapters', (_e, discipline?: string) =>
+    listChapters(db, discipline),
+  );
+  ipc.handle('db:questions:disciplines', () => listDisciplines(db));
 
   // students
   ipc.handle('db:students:add', (_e, rows: unknown) =>

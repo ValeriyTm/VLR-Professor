@@ -27,19 +27,32 @@ SHALL создаваться автоматически при первом за
 
 ### Requirement: Схема таблиц
 
-БД SHALL содержать таблицы: `questions` (chapter, text, option_a–d,
-correct_answer 1–4), `students` (group_name, surname, name,
-patronymic, password_hash NULL), `exam_settings` (question_count,
-time_limit_min), `grade_thresholds` (grade_5/4/3_percent),
-`exam_results` (student_id, score, grade, status, questions_json,
-created_at, снапшот ФИО: group_name, surname, name, patronymic).
-Уникальность студента — по комбинации ФИО+группа. Записи
-`exam_results` сохраняются после удаления студента.
+БД SHALL содержать таблицы: `questions` (discipline, chapter, text,
+note, option_a–d, correct_answer 1–4), `students` (group_name,
+surname, name, patronymic, password_hash NULL), `exam_settings`
+(question_count, time_limit_min), `grade_thresholds
+(grade_5/4/3_percent), `exam_results` (student_id, score, grade,
+status, questions_json, created_at, снапшот ФИО: group_name, surname,
+name, patronymic). Уникальность студента — по комбинации ФИО+группа.
+Записи `exam_results` сохраняются после удаления студента.
+
+Поле `discipline` SHALL быть непустым для вопросов, загружаемых через
+API замены банка. Поле `note` MAY быть пустым. Существующие БД,
+созданные до появления колонок, SHALL дополняться `discipline` и
+`note` без потери данных других таблиц; у ранее загруженных вопросов
+`discipline` остаётся пустой строкой.
 
 #### Scenario: Проверка схемы
 
 - **WHEN** БД инициализирована
 - **THEN** все таблицы и ограничения созданы по описанной схеме
+
+#### Scenario: Обновление существующей БД
+
+- **WHEN** приложение запускается на БД, созданной до появления
+  `discipline`/`note`
+- **THEN** колонки добавляются, существующие строки вопросов и данные
+  других таблиц сохраняются
 
 ### Requirement: Сидинг настроек по умолчанию
 
@@ -61,7 +74,8 @@ created_at, снапшот ФИО: group_name, surname, name, patronymic).
 
 API SHALL позволять заменить всё содержимое `questions` одной
 операцией (транзакционно) и читать список вопросов с фильтрацией
-по главе. Порядок глав в выборках — по алфавиту.
+по главе и/или дисциплине. Порядок выдачи — по алфавиту дисциплины,
+затем по алфавиту главы, затем по id.
 
 #### Scenario: Загрузка вопросов
 
@@ -70,8 +84,16 @@ API SHALL позволять заменить всё содержимое `quest
 
 #### Scenario: Чтение вопросов
 
-- **WHEN** запрашивается список вопросов с фильтром по главе
-- **THEN** возвращаются только вопросы этой главы
+- **WHEN** запрашивается список вопросов с фильтром по главе и/или
+  дисциплине
+- **THEN** возвращаются только вопросы, удовлетворяющие всем
+  заданным фильтрам
+
+#### Scenario: Список дисциплин
+
+- **WHEN** запрашивается список дисциплин банка
+- **THEN** возвращаются уникальные непустые значения `discipline`
+  в алфавитном порядке
 
 ### Requirement: Студенты — добавление без дублей
 

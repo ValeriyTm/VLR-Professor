@@ -13,6 +13,7 @@ import type { ServerQuestion } from '../main/exam/engine';
 
 const q = (id: number, correct = 1): QuestionRecord => ({
   id,
+  discipline: 'Д1',
   chapter: 'Г1',
   text: `Вопрос ${id}`,
   optionA: 'a',
@@ -20,6 +21,7 @@ const q = (id: number, correct = 1): QuestionRecord => ({
   optionC: 'c',
   optionD: 'd',
   correctAnswer: correct,
+  note: '',
 });
 
 describe('shuffle', () => {
