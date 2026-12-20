@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+  existsSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import writeXlsxFile from 'write-excel-file/node';
@@ -8,11 +14,19 @@ import { parseQuestionsSheet, QUESTIONS_HEADER } from '../main/xlsx/questions';
 import {
   importQuestionsFile,
   writeQuestionsTemplate,
+  type ImportQuestionsResponse,
+  type ImportQuestionsResult,
 } from '../main/xlsx/import';
 import { createDb, listQuestions } from '../main/db/repo';
 import type { Db } from '../main/db/repo';
 
 const HEADER = [...QUESTIONS_HEADER];
+
+// сужение union-ответа импорта для тестов без изображений
+function asResult(r: ImportQuestionsResponse): ImportQuestionsResult {
+  if ('needsImagesDir' in r) throw new Error('unexpected needsImagesDir');
+  return r;
+}
 
 function validRow(
   overrides: Record<number, string | number> = {},
@@ -111,6 +125,25 @@ describe('parseQuestionsSheet', () => {
     expect(valid[0].note).toBe('Сложный вопрос');
   });
 
+  it('«Изображение» опционально: колонка может отсутствовать', () => {
+    const headerNoImage = HEADER.filter((h) => h !== 'Изображение');
+    const row = validRow().slice(0, 9); // без ячейки изображения
+    const { valid, skipped } = parseQuestionsSheet([headerNoImage, row]);
+    expect(skipped).toHaveLength(0);
+    expect(valid).toHaveLength(1);
+    expect(valid[0].image).toBe('');
+  });
+
+  it('сохраняет имя файла изображения', () => {
+    const { valid } = parseQuestionsSheet([
+      HEADER,
+      validRow({ 9: 'scheme-1.png' }),
+      validRow({ 2: 'Без картинки', 9: '' }),
+    ]);
+    expect(valid[0].image).toBe('scheme-1.png');
+    expect(valid[1].image).toBe('');
+  });
+
   it('обрезает пробелы в ячейках', () => {
     const { valid } = parseQuestionsSheet([
       HEADER,
@@ -144,7 +177,7 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
       validRow({ 2: 'В2?', 7: 4 }),
     ]).toFile(file);
 
-    const res = await importQuestionsFile(file, db);
+    const res = asResult(await importQuestionsFile(file, db));
     expect(res.loaded).toBe(2);
     expect(res.skipped).toHaveLength(0);
     expect(listQuestions(db)).toHaveLength(2);
@@ -152,7 +185,7 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
     // повторный импорт другого файла — полная перезапись
     const file2 = join(dir, 'q2.xlsx');
     await writeXlsxFile([HEADER, validRow({ 2: 'Только один' })]).toFile(file2);
-    const res2 = await importQuestionsFile(file2, db);
+    const res2 = asResult(await importQuestionsFile(file2, db));
     expect(res2.loaded).toBe(1);
     expect(listQuestions(db)).toHaveLength(1);
     expect(listQuestions(db)[0].text).toBe('Только один');
@@ -161,7 +194,7 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
   it('пропускает невалидные строки и возвращает их', async () => {
     const file = join(dir, 'q.xlsx');
     await writeXlsxFile([HEADER, validRow(), validRow({ 2: '' })]).toFile(file);
-    const res = await importQuestionsFile(file, db);
+    const res = asResult(await importQuestionsFile(file, db));
     expect(res.loaded).toBe(1);
     expect(res.skipped).toEqual([
       { row: 3, reason: expect.stringContaining('пустые') },
@@ -180,5 +213,81 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
     await writeQuestionsTemplate(file);
     const sheet = await readSheet(file);
     expect(sheet[0].map(String)).toEqual([...HEADER]);
+  });
+
+  it('файл с изображениями: первая фаза просит папку, вторая копирует', async () => {
+    const srcDir = join(dir, 'imgs-src');
+    const dstDir = join(dir, 'imgs-dst');
+    mkdirSync(srcDir, { recursive: true });
+    writeFileSync(join(srcDir, 'scheme.png'), 'PNG');
+
+    const file = join(dir, 'qimg.xlsx');
+    await writeXlsxFile([
+      HEADER,
+      validRow({ 9: 'scheme.png' }),
+      validRow({ 2: 'Без картинки', 9: '' }),
+      validRow({ 2: 'Нет файла', 9: 'absent.jpg' }),
+    ]).toFile(file);
+
+    // фаза 1: без папки — ничего не записано
+    const phase1 = await importQuestionsFile(file, db);
+    expect(phase1).toMatchObject({
+      needsImagesDir: true,
+      files: ['scheme.png', 'absent.jpg'],
+    });
+    expect(listQuestions(db)).toHaveLength(0);
+
+    // фаза 2: с папкой — копирование и запись
+    const res = await importQuestionsFile(file, db, {
+      sourceImagesDir: srcDir,
+      imagesDir: dstDir,
+    });
+    expect(res).toMatchObject({
+      loaded: 3,
+      missingImages: ['absent.jpg'],
+    });
+    const rows = listQuestions(db);
+    expect(rows.find((r) => r.text === 'Текст вопроса?')?.image).toBe(
+      'scheme.png',
+    );
+    expect(rows.find((r) => r.text === 'Нет файла')?.image).toBe('');
+    expect(existsSync(join(dstDir, 'scheme.png'))).toBe(true);
+    expect(existsSync(join(dstDir, 'absent.jpg'))).toBe(false);
+  });
+
+  it('после перезаписи банка удаляет файлы-«сироты»', async () => {
+    const srcDir = join(dir, 'imgs-src');
+    const dstDir = join(dir, 'imgs-dst');
+    mkdirSync(srcDir, { recursive: true });
+    mkdirSync(dstDir, { recursive: true });
+    writeFileSync(join(srcDir, 'new.png'), 'NEW');
+    writeFileSync(join(dstDir, 'old.webp'), 'OLD'); // сирота от прошлого банка
+
+    const file = join(dir, 'qimg2.xlsx');
+    await writeXlsxFile([
+      HEADER,
+      validRow({ 9: 'new.png' }),
+    ]).toFile(file);
+
+    await importQuestionsFile(file, db, {
+      sourceImagesDir: srcDir,
+      imagesDir: dstDir,
+    });
+    expect(existsSync(join(dstDir, 'new.png'))).toBe(true);
+    expect(existsSync(join(dstDir, 'old.webp'))).toBe(false);
+  });
+
+  it('импорт без изображений очищает каталог images', async () => {
+    const dstDir = join(dir, 'imgs-dst');
+    mkdirSync(dstDir, { recursive: true });
+    writeFileSync(join(dstDir, 'stale.png'), 'OLD');
+
+    const file = join(dir, 'qplain.xlsx');
+    await writeXlsxFile([HEADER, validRow()]).toFile(file);
+    const res = asResult(
+      await importQuestionsFile(file, db, { imagesDir: dstDir }),
+    );
+    expect(res.loaded).toBe(1);
+    expect(existsSync(join(dstDir, 'stale.png'))).toBe(false);
   });
 });

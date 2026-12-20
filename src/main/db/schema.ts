@@ -11,6 +11,7 @@ export const questions = sqliteTable('questions', {
   chapter: text('chapter').notNull(),
   text: text('text').notNull(),
   note: text('note').notNull().default(''),
+  image: text('image').notNull().default(''),
   optionA: text('option_a').notNull(),
   optionB: text('option_b').notNull(),
   optionC: text('option_c').notNull(),

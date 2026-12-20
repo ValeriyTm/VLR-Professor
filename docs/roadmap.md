@@ -54,4 +54,4 @@
 - [x] practice-size — архивирован (`archive/2026-12-20-practice-size`)
 - [x] stats-merge — архивирован (`archive/2026-12-20-stats-merge`)
 - [x] question-skip — архивирован (`archive/2026-12-20-question-skip`)
-- [ ] question-images — предложен, не начат
+- [x] question-images — архивирован (`archive/2026-12-21-question-images`)

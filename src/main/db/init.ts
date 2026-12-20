@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS questions (
   chapter TEXT NOT NULL,
   text TEXT NOT NULL,
   note TEXT NOT NULL DEFAULT '',
+  image TEXT NOT NULL DEFAULT '',
   option_a TEXT NOT NULL,
   option_b TEXT NOT NULL,
   option_c TEXT NOT NULL,
@@ -69,7 +70,7 @@ export function initDatabase(dbPath: string): void {
   db.pragma('foreign_keys = ON');
   db.exec(DDL);
   // Дополнение существующих БД, созданных до появления колонок
-  // discipline/note (миграционного фреймворка нет — guarded ALTER).
+  // discipline/note/image (миграционного фреймворка нет — guarded ALTER).
   const questionCols = new Set(
     (
       db.prepare('PRAGMA table_info(questions)').all() as { name: string }[]
@@ -82,6 +83,9 @@ export function initDatabase(dbPath: string): void {
   }
   if (!questionCols.has('note')) {
     db.exec(`ALTER TABLE questions ADD COLUMN note TEXT NOT NULL DEFAULT ''`);
+  }
+  if (!questionCols.has('image')) {
+    db.exec(`ALTER TABLE questions ADD COLUMN image TEXT NOT NULL DEFAULT ''`);
   }
   const resultCols = new Set(
     (

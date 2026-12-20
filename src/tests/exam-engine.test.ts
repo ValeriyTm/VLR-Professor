@@ -22,6 +22,7 @@ const q = (id: number, correct = 1): QuestionRecord => ({
   optionD: 'd',
   correctAnswer: correct,
   note: '',
+  image: '',
 });
 
 describe('shuffle', () => {

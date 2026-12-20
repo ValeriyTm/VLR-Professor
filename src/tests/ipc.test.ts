@@ -66,6 +66,7 @@ describe('registerIpcHandlers', () => {
       'auth:verifyTeacherPassword',
       'auth:changeTeacherPassword',
       'files:pickXlsx',
+      'files:pickDirectory',
       'files:saveXlsx',
       'questions:importFile',
       'questions:downloadTemplate',
@@ -200,12 +201,16 @@ describe('registerIpcHandlers', () => {
       env: {},
       files: {
         pickXlsx: async () => '/tmp/file.xlsx',
+        pickDirectory: async () => '/tmp/imgdir',
         saveXlsx: async () => '/tmp/out.xlsx',
       },
     });
     expect(await Promise.resolve(handlers.get('files:pickXlsx')!(null))).toBe(
       '/tmp/file.xlsx',
     );
+    expect(
+      await Promise.resolve(handlers.get('files:pickDirectory')!(null)),
+    ).toBe('/tmp/imgdir');
     expect(
       await Promise.resolve(handlers.get('files:saveXlsx')!(null, 'tpl.xlsx')),
     ).toBe('/tmp/out.xlsx');

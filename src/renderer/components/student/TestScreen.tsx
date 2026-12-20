@@ -42,6 +42,7 @@ export default function TestScreen({
   const [warnCount, setWarnCount] = useState(0);
   const [warnOpen, setWarnOpen] = useState(false);
   const [unansweredOpen, setUnansweredOpen] = useState(false);
+  const [brokenImageId, setBrokenImageId] = useState<number | null>(null);
   const finishedRef = useRef(false);
   const answersRef = useRef(answers);
   answersRef.current = answers;
@@ -238,6 +239,23 @@ export default function TestScreen({
             );
           })}
         </div>
+
+        {current.image &&
+          (brokenImageId === current.id ? (
+            <div className="flex h-64 w-full max-w-3xl items-center justify-center rounded-md border border-border text-sm text-muted-foreground">
+              изображение недоступно
+            </div>
+          ) : (
+            <div className="flex h-64 w-full max-w-3xl items-center justify-center">
+              <img
+                key={current.id}
+                src={`vlr-img://img/${encodeURIComponent(current.image)}`}
+                alt=""
+                onError={() => setBrokenImageId(current.id)}
+                className="relative max-h-full max-w-full rounded-md border border-border object-contain transition-transform duration-200 hover:scale-[1.3] hover:z-10"
+              />
+            </div>
+          ))}
 
         <p className="max-w-2xl text-center text-lg">
           {index + 1}. {current.text}

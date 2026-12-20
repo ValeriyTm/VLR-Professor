@@ -3,13 +3,15 @@
 ; поэтому весь код, использующий MUI/nsDialogs-макросы, определяется
 ; внутри custom*-макросов (они разворачиваются после подключения MUI2).
 
-; Удаляет только файлы данных приложения (БД и .env), не трогая каталог.
+; Удаляет только файлы данных приложения (БД, .env и изображения),
+; не трогая сам каталог.
 !macro VLR_DeleteUserData
   Delete "$APPDATA\VLR Professor\vlr-professor.db"
   Delete "$APPDATA\VLR Professor\vlr-professor.db-wal"
   Delete "$APPDATA\VLR Professor\vlr-professor.db-shm"
   Delete "$APPDATA\VLR Professor\vlr-professor.db-journal"
   Delete "$APPDATA\VLR Professor\.env"
+  RMDir /r "$APPDATA\VLR Professor\images"
 !macroend
 
 !ifndef BUILD_UNINSTALLER
@@ -39,7 +41,7 @@
       Pop $VLR_ShortcutCheckbox
       SendMessage $VLR_ShortcutCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
 
-      ${NSD_CreateCheckbox} 0 62u 100% 12u "Удалить данные предыдущей установки (база, результаты, .env)"
+      ${NSD_CreateCheckbox} 0 62u 100% 12u "Удалить данные предыдущей установки (база, результаты, изображения, .env)"
       Pop $VLR_WipeCheckbox
       SendMessage $VLR_WipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
 
@@ -98,7 +100,7 @@
         Abort
       ${EndIf}
 
-      ${NSD_CreateLabel} 0 0 100% 42u "Приложение будет удалено. Данные (база вопросов, студентов, результаты тестов и файл .env) хранятся отдельно в профиле пользователя.$\r$\n$\r$\nЕсли отметить опцию ниже, эти данные также будут удалены безвозвратно."
+      ${NSD_CreateLabel} 0 0 100% 42u "Приложение будет удалено. Данные (база вопросов, студентов, результаты тестов, изображения и файл .env) хранятся отдельно в профиле пользователя.$\r$\n$\r$\nЕсли отметить опцию ниже, эти данные также будут удалены безвозвратно."
       Pop $R1
 
       ${NSD_CreateCheckbox} 0 56u 100% 12u "Удалить данные приложения"

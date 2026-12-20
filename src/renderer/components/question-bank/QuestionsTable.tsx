@@ -99,31 +99,34 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
         <Table containerClassName="overflow-visible" className="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky top-0 w-[12%] bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
                 Дисциплина
               </TableHead>
-              <TableHead className="sticky top-0 w-[12%] bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
                 Глава
               </TableHead>
-              <TableHead className="sticky top-0 bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words bg-background">
                 Вопрос
               </TableHead>
-              <TableHead className="sticky top-0 w-[12%] bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[8%] bg-background">
                 Примечание
               </TableHead>
-              <TableHead className="sticky top-0 w-[8%] bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[8%] bg-background">
+                Изображение
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
                 A
               </TableHead>
-              <TableHead className="sticky top-0 w-[8%] bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
                 B
               </TableHead>
-              <TableHead className="sticky top-0 w-[8%] bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
                 C
               </TableHead>
-              <TableHead className="sticky top-0 w-[8%] bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
                 D
               </TableHead>
-              <TableHead className="sticky top-0 w-[5%] bg-background">
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[5%] bg-background">
                 Ответ
               </TableHead>
             </TableRow>
@@ -132,7 +135,7 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
             {loading && (
               <TableRow>
                 <TableCell
-                  colSpan={9}
+                  colSpan={10}
                   className="text-center text-muted-foreground"
                 >
                   Загрузка…
@@ -142,7 +145,7 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
             {!loading && questions.length === 0 && (
               <TableRow>
                 <TableCell
-                  colSpan={9}
+                  colSpan={10}
                   className="text-center text-muted-foreground"
                 >
                   Банк вопросов пуст — загрузите xlsx-файл
@@ -163,6 +166,9 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
                   </TableCell>
                   <TableCell className="align-top break-words whitespace-normal text-muted-foreground">
                     {q.note}
+                  </TableCell>
+                  <TableCell className="align-top break-all whitespace-normal text-muted-foreground">
+                    {q.image || '—'}
                   </TableCell>
                   <TableCell className="align-top break-words whitespace-normal">
                     {q.optionA}

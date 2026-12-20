@@ -1,12 +1,28 @@
-import { app, BrowserWindow, ipcMain, dialog } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  protocol,
+  net,
+} from 'electron';
 import path from 'node:path';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import started from 'electron-squirrel-startup';
 import { envFilePath, loadEnvFile } from './env';
 import { registerIpcHandlers } from './ipc';
 import { createDb } from './db/repo';
 import { SessionStore } from './exam/sessions';
+import { imagesDir, isSafeImageName } from './images';
 import type { AppInfo } from '../shared/types';
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'vlr-img',
+    privileges: { standard: true, secure: true, stream: true },
+  },
+]);
 
 if (started) {
   app.quit();
@@ -21,6 +37,7 @@ const env = loadEnvFile(
 );
 const db = createDb(path.join(app.getPath('userData'), 'vlr-professor.db'));
 const examStore = new SessionStore(db);
+const appImagesDir = imagesDir(app.getPath('userData'));
 
 let appInfo: AppInfo = {
   name: app.getName(),
@@ -100,11 +117,32 @@ const createWindow = () => {
 const XLSX_FILTERS = [{ name: 'Excel', extensions: ['xlsx'] }];
 
 app.whenReady().then(() => {
+  // vlr-img://img/<имя файла> — отдаёт только файлы из каталога
+  // изображений; имя проверяется как basename + whitelist расширений.
+  protocol.handle('vlr-img', (req) => {
+    try {
+      const name = decodeURIComponent(
+        new URL(req.url).pathname.replace(/^\/+/, ''),
+      );
+      if (!isSafeImageName(name)) {
+        return new Response('Not found', { status: 404 });
+      }
+      const file = path.join(appImagesDir, name);
+      if (!existsSync(file)) {
+        return new Response('Not found', { status: 404 });
+      }
+      return net.fetch(pathToFileURL(file).toString());
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+  });
+
   registerIpcHandlers(ipcMain, {
     db,
     env,
     examStore,
     appInfo,
+    imagesDir: appImagesDir,
     window: {
       minimize: () => mainWindow?.minimize(),
       maximize: () => mainWindow?.maximize(),
@@ -124,6 +162,12 @@ app.whenReady().then(() => {
         const r = await dialog.showOpenDialog({
           properties: ['openFile'],
           filters: XLSX_FILTERS,
+        });
+        return r.canceled ? null : (r.filePaths[0] ?? null);
+      },
+      pickDirectory: async () => {
+        const r = await dialog.showOpenDialog({
+          properties: ['openDirectory'],
         });
         return r.canceled ? null : (r.filePaths[0] ?? null);
       },

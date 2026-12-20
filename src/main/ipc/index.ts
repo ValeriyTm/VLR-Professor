@@ -46,6 +46,7 @@ import type { AppInfo } from '../../shared/types';
 
 export interface FileDialogs {
   pickXlsx(): Promise<string | null>;
+  pickDirectory(): Promise<string | null>;
   saveXlsx(defaultName: string): Promise<string | null>;
 }
 
@@ -70,6 +71,7 @@ export interface IpcDeps {
   examStore?: SessionStore;
   window?: WindowLike;
   appInfo?: AppInfo;
+  imagesDir?: string;
 }
 
 const studentPasswordSchema = z.object({
@@ -161,13 +163,22 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
 
   // files & question import
   ipc.handle('files:pickXlsx', () => deps.files?.pickXlsx() ?? null);
+  ipc.handle('files:pickDirectory', () => deps.files?.pickDirectory() ?? null);
   ipc.handle(
     'files:saveXlsx',
     (_e, defaultName: string) =>
       deps.files?.saveXlsx(String(defaultName ?? 'questions.xlsx')) ?? null,
   );
-  ipc.handle('questions:importFile', (_e, path: string) =>
-    importQuestionsFile(String(path), db),
+  ipc.handle(
+    'questions:importFile',
+    (_e, path: string, sourceImagesDir?: string) =>
+      importQuestionsFile(String(path), db, {
+        sourceImagesDir:
+          sourceImagesDir === undefined || sourceImagesDir === null
+            ? undefined
+            : String(sourceImagesDir),
+        imagesDir: deps.imagesDir,
+      }),
   );
   ipc.handle('questions:downloadTemplate', (_e, path: string) =>
     writeQuestionsTemplate(String(path)),

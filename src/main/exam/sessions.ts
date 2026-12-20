@@ -181,6 +181,7 @@ export class SessionStore {
         id: q.id,
         chapter: q.chapter,
         text: q.text,
+        image: q.image || null,
         options: toPublicOptions(q.options),
       })),
       timeLimitMin: extra.timeLimitMin,

@@ -54,12 +54,14 @@ const api: AppApi = {
 
   files: {
     pickXlsx: () => ipcRenderer.invoke('files:pickXlsx'),
+    pickDirectory: () => ipcRenderer.invoke('files:pickDirectory'),
     saveXlsx: (defaultName) =>
       ipcRenderer.invoke('files:saveXlsx', defaultName),
   },
 
   questions: {
-    importFile: (path) => ipcRenderer.invoke('questions:importFile', path),
+    importFile: (path, sourceImagesDir) =>
+      ipcRenderer.invoke('questions:importFile', path, sourceImagesDir),
     downloadTemplate: (path) =>
       ipcRenderer.invoke('questions:downloadTemplate', path),
   },

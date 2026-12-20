@@ -9,6 +9,7 @@ export interface PublicQuestion {
   id: number;
   chapter: string;
   text: string;
+  image: string | null;
   options: PublicOption[];
 }
 

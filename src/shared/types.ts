@@ -3,6 +3,7 @@ export interface QuestionInput {
   chapter: string;
   text: string;
   note?: string;
+  image?: string;
   optionA: string;
   optionB: string;
   optionC: string;
@@ -13,6 +14,7 @@ export interface QuestionInput {
 export interface QuestionRecord extends QuestionInput {
   id: number;
   note: string;
+  image: string;
 }
 
 export interface StudentInput {
@@ -57,7 +59,17 @@ export interface SkippedRow {
 export interface QuestionsImportResult {
   loaded: number;
   skipped: SkippedRow[];
+  missingImages?: string[];
 }
+
+export interface QuestionsImportNeedsImages {
+  needsImagesDir: true;
+  files: string[];
+}
+
+export type QuestionsImportResponse =
+  | QuestionsImportResult
+  | QuestionsImportNeedsImages;
 
 export interface StudentsImportResult {
   added: number;
@@ -100,6 +112,7 @@ export interface PublicQuestion {
   id: number;
   chapter: string;
   text: string;
+  image: string | null;
   options: PublicOption[];
 }
 
@@ -185,11 +198,15 @@ export interface AppApi {
 
   files: {
     pickXlsx(): Promise<string | null>;
+    pickDirectory(): Promise<string | null>;
     saveXlsx(defaultName: string): Promise<string | null>;
   };
 
   questions: {
-    importFile(path: string): Promise<QuestionsImportResult>;
+    importFile(
+      path: string,
+      sourceImagesDir?: string,
+    ): Promise<QuestionsImportResponse>;
     downloadTemplate(path: string): Promise<void>;
   };
 

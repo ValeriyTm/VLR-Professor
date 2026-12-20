@@ -37,6 +37,7 @@ export interface ServerQuestion {
   id: number;
   chapter: string;
   text: string;
+  image: string;
   options: ServerOption[];
 }
 
@@ -53,6 +54,7 @@ export function buildServerQuestion(q: QuestionRecord): ServerQuestion {
     id: q.id,
     chapter: q.chapter,
     text: q.text,
+    image: q.image ?? '',
     options: shuffled.map((o, i) => ({
       key: OPTION_KEYS[i],
       text: o.text,

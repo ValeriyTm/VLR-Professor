@@ -46,6 +46,7 @@ export const questionInputSchema = z.object({
   optionD: z.string().min(1),
   correctAnswer: z.number().int().min(1).max(4),
   note: z.string().optional(),
+  image: z.string().optional(),
 });
 export type QuestionInput = z.infer<typeof questionInputSchema>;
 

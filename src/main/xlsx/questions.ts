@@ -10,10 +10,14 @@ export const QUESTIONS_HEADER = [
   'D',
   'Правильный ответ',
   'Примечание',
+  'Изображение',
 ] as const;
 
-// «Примечание» — единственная опциональная колонка
-const REQUIRED_HEADER = QUESTIONS_HEADER.filter((h) => h !== 'Примечание');
+// «Примечание» и «Изображение» — опциональные колонки
+const OPTIONAL_HEADER = ['Примечание', 'Изображение'];
+const REQUIRED_HEADER = QUESTIONS_HEADER.filter(
+  (h) => !OPTIONAL_HEADER.includes(h),
+);
 
 export interface SkippedRow {
   row: number;
@@ -38,6 +42,7 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
   }
   const idx = REQUIRED_HEADER.map((col) => header.indexOf(col));
   const noteIdx = header.indexOf('Примечание');
+  const imageIdx = header.indexOf('Изображение');
 
   const valid: QuestionInput[] = [];
   const skipped: SkippedRow[] = [];
@@ -54,6 +59,7 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
     const optionD = cellToString(cells[idx[6]]);
     const answerRaw = cellToString(cells[idx[7]]);
     const note = noteIdx === -1 ? '' : cellToString(cells[noteIdx]);
+    const image = imageIdx === -1 ? '' : cellToString(cells[imageIdx]);
 
     const empty = [
       discipline,
@@ -90,6 +96,7 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
       optionD,
       correctAnswer: answerNum,
       note,
+      image,
     });
   }
 

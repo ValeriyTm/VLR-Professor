@@ -3,23 +3,82 @@ import writeXlsxFile from 'write-excel-file/node';
 import { parseQuestionsSheet, QUESTIONS_HEADER } from './questions';
 import { replaceAllQuestions, type Db } from '../db/repo';
 import type { SkippedRow } from './questions';
+import {
+  copyQuestionImages,
+  removeOrphanImages,
+} from '../images';
 
 export interface ImportQuestionsResult {
   loaded: number;
   skipped: SkippedRow[];
+  missingImages?: string[];
+}
+
+export interface ImportQuestionsNeedsImages {
+  needsImagesDir: true;
+  files: string[];
+}
+
+export type ImportQuestionsResponse =
+  | ImportQuestionsResult
+  | ImportQuestionsNeedsImages;
+
+export interface ImportQuestionsOptions {
+  /** Папка с изображениями, выбранная пользователем (source). */
+  sourceImagesDir?: string;
+  /** Каталог изображений приложения (%APPDATA%/.../images). */
+  imagesDir?: string;
 }
 
 export async function importQuestionsFile(
   path: string,
   db: Db,
-): Promise<ImportQuestionsResult> {
+  opts: ImportQuestionsOptions = {},
+): Promise<ImportQuestionsResponse> {
   const sheet = await readSheet(path);
   const { valid, skipped } = parseQuestionsSheet(sheet);
   if (valid.length === 0) {
     throw new Error('В файле нет валидных строк с вопросами');
   }
+
+  const imageNames = [
+    ...new Set(valid.map((q) => q.image ?? '').filter((n) => n !== '')),
+  ];
+
+  // Фаза 1: в файле есть изображения, папка ещё не выбрана —
+  // ничего не записываем, просим renderer выбрать каталог.
+  if (imageNames.length > 0 && !opts.sourceImagesDir) {
+    return { needsImagesDir: true, files: imageNames };
+  }
+
+  let missingImages: string[] | undefined;
+  if (opts.sourceImagesDir && opts.imagesDir && imageNames.length > 0) {
+    const { copied, missing } = copyQuestionImages(
+      opts.sourceImagesDir,
+      opts.imagesDir,
+      imageNames,
+    );
+    missingImages = missing;
+    for (const q of valid) {
+      const name = q.image ?? '';
+      q.image = name !== '' && copied.has(name) ? name : '';
+    }
+  } else {
+    for (const q of valid) q.image = '';
+  }
+
   replaceAllQuestions(db, valid);
-  return { loaded: valid.length, skipped };
+
+  // Чистим файлы-«сироты»: после полной перезаписи банка в каталоге
+  // остаются только изображения, на которые ссылаются новые вопросы.
+  if (opts.imagesDir) {
+    const keep = new Set(
+      valid.map((q) => q.image ?? '').filter((n) => n !== ''),
+    );
+    removeOrphanImages(opts.imagesDir, keep);
+  }
+
+  return { loaded: valid.length, skipped, missingImages };
 }
 
 export async function writeQuestionsTemplate(path: string): Promise<void> {
