@@ -12,6 +12,7 @@ import {
   gradeThresholds,
   examResults,
   teacherCredentials,
+  appSettings,
 } from './schema';
 import { initDatabase } from './init';
 
@@ -22,6 +23,7 @@ const dbSchema = {
   gradeThresholds,
   examResults,
   teacherCredentials,
+  appSettings,
 };
 
 export type Db = BetterSQLite3Database<typeof dbSchema>;
@@ -368,6 +370,35 @@ export function setGradeThresholds(db: Db, input: unknown) {
     .where(eq(gradeThresholds.id, 1))
     .run();
   return getGradeThresholds(db);
+}
+
+// ---------- app settings ----------
+
+export function getAppSetting(db: Db, key: string): string {
+  return (
+    db.select().from(appSettings).where(eq(appSettings.key, key)).get()
+      ?.value ?? ''
+  );
+}
+
+export function setAppSetting(db: Db, key: string, value: string): void {
+  db.insert(appSettings)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: appSettings.key, set: { value } })
+    .run();
+}
+
+const UNIVERSITY_NAME_KEY = 'university_name';
+export const universityNameSchema = z.string().max(200);
+
+export function getUniversityName(db: Db): string {
+  return getAppSetting(db, UNIVERSITY_NAME_KEY);
+}
+
+export function setUniversityName(db: Db, input: unknown): string {
+  const v = universityNameSchema.parse(input);
+  setAppSetting(db, UNIVERSITY_NAME_KEY, v);
+  return v;
 }
 
 // ---------- teacher credentials ----------

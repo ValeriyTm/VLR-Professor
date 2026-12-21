@@ -24,6 +24,7 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('splash');
   const [student, setStudent] = useState<StudentRecord | null>(null);
   const [logoVisible, setLogoVisible] = useState(false);
+  const [universityName, setUniversityName] = useState('');
 
   useEffect(() => {
     window.api
@@ -31,6 +32,14 @@ export default function App() {
       .then((r) => console.log('[ipc] ping →', r))
       .catch((e) => console.error('[ipc] ping failed', e));
   }, []);
+
+  useEffect(() => {
+    if (screen !== 'menu') return;
+    window.api.db.settings
+      .getUniversityName()
+      .then(setUniversityName)
+      .catch(() => setUniversityName(''));
+  }, [screen]);
 
   useEffect(() => {
     if (screen !== 'splash') return;
@@ -61,6 +70,9 @@ export default function App() {
         {screen === 'menu' && (
           <div className="flex h-full w-full flex-col items-center justify-center gap-8">
             <h1 className="text-4xl font-bold tracking-wide">VLR Professor</h1>
+            {universityName && (
+              <p className="text-lg text-muted-foreground">{universityName}</p>
+            )}
             <div className="flex flex-col gap-4">
               <Button
                 variant="default"

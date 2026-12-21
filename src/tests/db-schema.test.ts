@@ -38,6 +38,7 @@ describe('initDatabase', () => {
       'exam_settings',
       'grade_thresholds',
       'exam_results',
+      'app_settings',
     ]) {
       expect(tables).toContain(t);
     }
@@ -96,6 +97,39 @@ describe('initDatabase', () => {
 
     // идемпотентно
     initDatabase(legacyPath);
+  });
+
+  it('creates app_settings on a legacy DB without touching data', () => {
+    // имитация БД, созданной до появления app_settings
+    const raw = new Database(dbPath);
+    raw.exec(`
+      CREATE TABLE exam_settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        question_count INTEGER NOT NULL,
+        time_limit_min INTEGER NOT NULL
+      );
+      INSERT INTO exam_settings (id, question_count, time_limit_min)
+      VALUES (1, 15, 45);
+    `);
+    raw.close();
+
+    initDatabase(dbPath);
+
+    const check = new Database(dbPath, { readonly: true });
+    const tables = check
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='app_settings'",
+      )
+      .all();
+    expect(tables).toHaveLength(1);
+    const settings = check
+      .prepare('SELECT question_count FROM exam_settings')
+      .get() as { question_count: number };
+    expect(settings.question_count).toBe(15);
+    check.close();
+
+    // идемпотентно
+    initDatabase(dbPath);
   });
 
   it('is idempotent and keeps existing settings', () => {

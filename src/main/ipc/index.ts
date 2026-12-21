@@ -22,12 +22,18 @@ import {
   getExamSettings,
   setGradeThresholds,
   getGradeThresholds,
+  getUniversityName,
+  setUniversityName,
   insertExamResult,
   listExamResultsByStudent,
   listAllExamResults,
   type Db,
 } from '../db/repo';
-import { examSettingsSchema, gradeThresholdsSchema } from '../db/repo';
+import {
+  examSettingsSchema,
+  gradeThresholdsSchema,
+  universityNameSchema,
+} from '../db/repo';
 import {
   hashPassword,
   verifyPassword,
@@ -184,6 +190,10 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   ipc.handle('db:settings:getThresholds', () => getGradeThresholds(db));
   ipc.handle('db:settings:setThresholds', (_e, input: unknown) =>
     setGradeThresholds(db, gradeThresholdsSchema.parse(input)),
+  );
+  ipc.handle('db:settings:getUniversityName', () => getUniversityName(db));
+  ipc.handle('db:settings:setUniversityName', (_e, input: unknown) =>
+    setUniversityName(db, universityNameSchema.parse(input)),
   );
 
   // results

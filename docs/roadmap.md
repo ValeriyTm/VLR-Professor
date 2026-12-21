@@ -64,3 +64,4 @@
 - [x] question-editing — архивирован (`archive/2026-12-21-question-editing`)
 - [x] student-editing — архивирован (`archive/2026-12-21-student-editing`)
 - [x] exam-mode-hints — архивирован (`archive/2026-12-21-exam-mode-hints`)
+- [x] university-name — архивирован (`archive/2026-12-21-university-name`)

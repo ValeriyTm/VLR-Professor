@@ -197,6 +197,8 @@ export interface AppApi {
       setThresholds(
         input: GradeThresholds,
       ): Promise<GradeThresholds | undefined>;
+      getUniversityName(): Promise<string>;
+      setUniversityName(name: string): Promise<string>;
     };
     results: {
       add(input: ExamResultInput): Promise<number>;

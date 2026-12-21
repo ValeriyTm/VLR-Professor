@@ -59,6 +59,11 @@ export const teacherCredentials = sqliteTable('teacher_credentials', {
   updatedAt: text('updated_at').notNull(),
 });
 
+export const appSettings = sqliteTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull().default(''),
+});
+
 export const examResults = sqliteTable('exam_results', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   studentId: integer('student_id').notNull(),

@@ -20,6 +20,10 @@ import {
   setStudentPasswordHash,
   getExamSettings,
   setExamSettings,
+  getAppSetting,
+  setAppSetting,
+  getUniversityName,
+  setUniversityName,
   getGradeThresholds,
   setGradeThresholds,
   insertExamResult,
@@ -301,6 +305,20 @@ describe('db repositories', () => {
         practiceQuestionCount: 31,
       }),
     ).toThrow();
+  });
+
+  it('stores and reads university name via app_settings', () => {
+    expect(getUniversityName(db)).toBe('');
+    expect(setUniversityName(db, 'МГУ')).toBe('МГУ');
+    expect(getUniversityName(db)).toBe('МГУ');
+    expect(setUniversityName(db, '')).toBe('');
+    expect(getUniversityName(db)).toBe('');
+    expect(() => setUniversityName(db, 'x'.repeat(201))).toThrow();
+    expect(() => setUniversityName(db, 42)).toThrow();
+    // generic key-value API
+    setAppSetting(db, 'other_key', 'v1');
+    expect(getAppSetting(db, 'other_key')).toBe('v1');
+    expect(getAppSetting(db, 'missing')).toBe('');
   });
 
   it('validates thresholds strictly descending', () => {

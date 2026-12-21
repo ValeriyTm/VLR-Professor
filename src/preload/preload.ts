@@ -49,6 +49,10 @@ const api: AppApi = {
       getThresholds: () => ipcRenderer.invoke('db:settings:getThresholds'),
       setThresholds: (input) =>
         ipcRenderer.invoke('db:settings:setThresholds', input),
+      getUniversityName: () =>
+        ipcRenderer.invoke('db:settings:getUniversityName'),
+      setUniversityName: (name) =>
+        ipcRenderer.invoke('db:settings:setUniversityName', name),
     },
     results: {
       add: (input) => ipcRenderer.invoke('db:results:add', input),
