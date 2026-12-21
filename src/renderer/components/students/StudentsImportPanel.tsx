@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/renderer/components/ui/card';
+import CreateStudentDialog from './CreateStudentDialog';
 
 export default function StudentsImportPanel({
   onImported,
@@ -15,6 +16,7 @@ export default function StudentsImportPanel({
   onImported: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const pickAndImport = async () => {
     if (busy) return;
@@ -54,11 +56,20 @@ export default function StudentsImportPanel({
           записи добавляются, дубликаты (ФИО+группа) пропускаются.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-wrap gap-2">
         <Button onClick={pickAndImport} disabled={busy}>
           {busy ? 'Загрузка…' : 'Выбрать файл и загрузить'}
         </Button>
+        <Button variant="outline" onClick={() => setCreateOpen(true)}>
+          Вручную создать студента
+        </Button>
       </CardContent>
+
+      <CreateStudentDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={onImported}
+      />
     </Card>
   );
 }

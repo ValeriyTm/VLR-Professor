@@ -12,6 +12,9 @@ import {
   listChapters,
   listDisciplines,
   addStudents,
+  createStudent,
+  updateStudent,
+  listGroups,
   listStudents,
   deleteStudent,
   setStudentPasswordHash,
@@ -198,6 +201,49 @@ describe('db repositories', () => {
     const res = addStudents(db, rows);
     expect(res).toEqual({ added: 2, duplicates: 1 });
     expect(listStudents(db)).toHaveLength(2);
+  });
+
+  it('creates and updates a student with duplicate control', () => {
+    const input = {
+      groupName: 'ИВТ-101',
+      surname: 'Смирнов',
+      name: 'Семён',
+      patronymic: 'Семёнович',
+    };
+    const id = createStudent(db, input);
+    expect(id).not.toBeNull();
+
+    // дубликат ФИО+группа — null
+    expect(createStudent(db, input)).toBeNull();
+    // та же ФИО, другая группа — ок
+    expect(createStudent(db, { ...input, groupName: 'ИВТ-102' })).not.toBeNull();
+
+    // update: смена группы на чужую — duplicate
+    expect(listStudents(db).some((s) => s.groupName === 'ИВТ-102')).toBe(
+      true,
+    );
+    expect(updateStudent(db, id!, { ...input, groupName: 'ИВТ-102' })).toBe(
+      'duplicate',
+    );
+    // обновление без смены ключевых полей — ok, пароль сохраняется
+    setStudentPasswordHash(db, id!, 'salt:hash');
+    expect(
+      updateStudent(db, id!, { ...input, name: 'Семён Updated' }),
+    ).toBe('ok');
+    const row = listStudents(db).find((s) => s.id === id)!;
+    expect(row.name).toBe('Семён Updated');
+    expect(row.passwordHash).toBe('salt:hash');
+    // несуществующий id
+    expect(updateStudent(db, 9999, input)).toBe('not_found');
+  });
+
+  it('lists unique non-empty groups sorted', () => {
+    addStudents(db, [
+      { groupName: 'Б-21', surname: 'А', name: 'А', patronymic: 'А' },
+      { groupName: 'А-11', surname: 'Б', name: 'Б', patronymic: 'Б' },
+      { groupName: 'Б-21', surname: 'В', name: 'В', patronymic: 'В' },
+    ]);
+    expect(listGroups(db)).toEqual(['А-11', 'Б-21']);
   });
 
   it('deletes students and updates password hash', () => {

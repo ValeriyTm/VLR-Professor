@@ -183,6 +183,12 @@ export interface AppApi {
       get(id: number): Promise<StudentRecord | undefined>;
       delete(id: number): Promise<boolean>;
       setPasswordHash(id: number, hash: string | null): Promise<boolean>;
+      update(
+        id: number,
+        input: StudentInput,
+      ): Promise<'ok' | 'duplicate' | 'not_found'>;
+      create(input: StudentInput): Promise<number | null>;
+      groups(): Promise<string[]>;
     };
     settings: {
       getExam(): Promise<ExamSettings | undefined>;
@@ -225,6 +231,7 @@ export interface AppApi {
   students: {
     importFile(path: string): Promise<StudentsImportResult>;
     downloadTemplate(path: string): Promise<void>;
+    exportXlsx(path: string, group?: string): Promise<number>;
   };
 
   auth: {

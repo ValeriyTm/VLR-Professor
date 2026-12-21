@@ -58,4 +58,4 @@
 - [x] question-skip — архивирован (`archive/2026-12-20-question-skip`)
 - [x] question-images — архивирован (`archive/2026-12-21-question-images`)
 - [x] question-editing — архивирован (`archive/2026-12-21-question-editing`)
-- [ ] student-editing — добавлен в roadmap
+- [x] student-editing — архивирован (`archive/2026-12-21-student-editing`)

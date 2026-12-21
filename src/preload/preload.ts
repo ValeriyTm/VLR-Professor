@@ -38,6 +38,10 @@ const api: AppApi = {
       delete: (id) => ipcRenderer.invoke('db:students:delete', id),
       setPasswordHash: (id, hash) =>
         ipcRenderer.invoke('db:students:setPasswordHash', id, hash),
+      update: (id, input) =>
+        ipcRenderer.invoke('db:students:update', id, input),
+      create: (input) => ipcRenderer.invoke('db:students:create', input),
+      groups: () => ipcRenderer.invoke('db:students:groups'),
     },
     settings: {
       getExam: () => ipcRenderer.invoke('db:settings:getExam'),
@@ -77,6 +81,8 @@ const api: AppApi = {
     importFile: (path) => ipcRenderer.invoke('students:importFile', path),
     downloadTemplate: (path) =>
       ipcRenderer.invoke('students:downloadTemplate', path),
+    exportXlsx: (path, group) =>
+      ipcRenderer.invoke('students:exportXlsx', path, group),
   },
 
   auth: {

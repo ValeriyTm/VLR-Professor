@@ -11,6 +11,9 @@ import {
   listChapters,
   listDisciplines,
   addStudents,
+  createStudent,
+  updateStudent,
+  listGroups,
   listStudents,
   getStudent,
   deleteStudent,
@@ -42,6 +45,7 @@ import {
 import { writeQuestionsSheet } from '../xlsx/questions';
 import { storeQuestionImage } from '../images';
 import { importStudentsFile, writeStudentsTemplate } from '../xlsx/students-io';
+import { writeStudentsSheet } from '../xlsx/students';
 import { importStatsFile } from '../xlsx/results-merge';
 import {
   exportRowsXlsx,
@@ -164,6 +168,13 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
     (_e, id: number, hash: string | null) =>
       setStudentPasswordHash(db, id, hash),
   );
+  ipc.handle('db:students:update', (_e, id: number, input: unknown) =>
+    updateStudent(db, Number(id), studentInputSchema.parse(input)),
+  );
+  ipc.handle('db:students:create', (_e, input: unknown) =>
+    createStudent(db, studentInputSchema.parse(input)),
+  );
+  ipc.handle('db:students:groups', () => listGroups(db));
 
   // settings
   ipc.handle('db:settings:getExam', () => getExamSettings(db));
@@ -225,6 +236,15 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   );
   ipc.handle('students:downloadTemplate', (_e, path: string) =>
     writeStudentsTemplate(String(path)),
+  );
+  ipc.handle(
+    'students:exportXlsx',
+    async (_e, path: string, group?: string) => {
+      const all = listStudents(db);
+      const rows = group ? all.filter((s) => s.groupName === group) : all;
+      await writeStudentsSheet(String(path), rows);
+      return rows.length;
+    },
   );
   ipc.handle('results:exportXlsx', async (_e, path: string) => {
     const rows = listAllExamResults(db).map((r) => [

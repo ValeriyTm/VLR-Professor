@@ -3,7 +3,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import writeXlsxFile from 'write-excel-file/node';
-import { parseStudentsSheet, STUDENTS_HEADER } from '../main/xlsx/students';
+import {
+  parseStudentsSheet,
+  writeStudentsSheet,
+  STUDENTS_HEADER,
+} from '../main/xlsx/students';
 import {
   importStudentsFile,
   writeStudentsTemplate,
@@ -107,6 +111,36 @@ describe('importStudentsFile / writeStudentsTemplate / exportRowsXlsx', () => {
     await writeStudentsTemplate(file);
     const sheet = await readSheet(file);
     expect(sheet[0].map(String)).toEqual([...HEADER]);
+  });
+
+  it('writeStudentsSheet выгружает студентов в формате шаблона', async () => {
+    const file = join(dir, 'students-export.xlsx');
+    await writeStudentsSheet(file, [
+      {
+        groupName: 'АБ2-201',
+        surname: 'Иванов',
+        name: 'Иван',
+        patronymic: 'Иванович',
+      },
+      {
+        groupName: 'ВВ3-105',
+        surname: 'Петрова',
+        name: 'Анна',
+        patronymic: 'Сергеевна',
+      },
+    ]);
+    const sheet = await readSheet(file);
+    expect(sheet[0].map(String)).toEqual([...HEADER]);
+    expect(sheet[1].map(String)).toEqual([
+      'АБ2-201',
+      'Иванов',
+      'Иван',
+      'Иванович',
+    ]);
+    // файл повторно импортируется без потерь
+    const { valid, skipped } = parseStudentsSheet(sheet);
+    expect(skipped).toHaveLength(0);
+    expect(valid).toHaveLength(2);
   });
 
   it('exportRowsXlsx пишет заголовки и строки', async () => {

@@ -223,6 +223,63 @@ export function addStudents(
   return { added, duplicates };
 }
 
+function findStudentDuplicate(
+  db: Db,
+  input: StudentInput,
+  excludeId?: number,
+) {
+  const conditions = [
+    eq(students.groupName, input.groupName),
+    eq(students.surname, input.surname),
+    eq(students.name, input.name),
+    eq(students.patronymic, input.patronymic),
+    excludeId === undefined ? undefined : ne(students.id, excludeId),
+  ].filter((c) => c !== undefined);
+  return db
+    .select({ id: students.id })
+    .from(students)
+    .where(and(...conditions))
+    .get();
+}
+
+export function createStudent(db: Db, input: StudentInput): number | null {
+  const v = studentInputSchema.parse(input);
+  if (findStudentDuplicate(db, v)) return null;
+  const res = db.insert(students).values(v).run();
+  return Number(res.lastInsertRowid);
+}
+
+export function updateStudent(
+  db: Db,
+  id: number,
+  input: StudentInput,
+): 'ok' | 'duplicate' | 'not_found' {
+  const v = studentInputSchema.parse(input);
+  const existing = getStudent(db, id);
+  if (!existing) return 'not_found';
+  if (findStudentDuplicate(db, v, id)) return 'duplicate';
+  db.update(students)
+    .set({
+      groupName: v.groupName,
+      surname: v.surname,
+      name: v.name,
+      patronymic: v.patronymic,
+    })
+    .where(eq(students.id, id))
+    .run();
+  return 'ok';
+}
+
+export function listGroups(db: Db): string[] {
+  const rows = db
+    .selectDistinct({ groupName: students.groupName })
+    .from(students)
+    .where(ne(students.groupName, ''))
+    .orderBy(asc(students.groupName))
+    .all();
+  return rows.map((r) => r.groupName);
+}
+
 export function listStudents(db: Db) {
   return db
     .select()

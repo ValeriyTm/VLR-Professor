@@ -1,3 +1,4 @@
+import writeXlsxFile from 'write-excel-file/node';
 import type { StudentInput } from '../db/repo';
 import type { SkippedRow } from './questions';
 
@@ -46,4 +47,18 @@ export function parseStudentsSheet(rows: unknown[][]): ParsedStudents {
   }
 
   return { valid, skipped };
+}
+
+/** Записывает студентов в xlsx в формате шаблона (STUDENTS_HEADER). */
+export async function writeStudentsSheet(
+  path: string,
+  rows: StudentInput[],
+): Promise<void> {
+  const data = rows.map((s) => [
+    s.groupName,
+    s.surname,
+    s.name,
+    s.patronymic,
+  ]);
+  await writeXlsxFile([[...STUDENTS_HEADER], ...data]).toFile(path);
 }
