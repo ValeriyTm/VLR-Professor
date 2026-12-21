@@ -10,7 +10,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import writeXlsxFile from 'write-excel-file/node';
 import { readSheet } from 'read-excel-file/node';
-import { parseQuestionsSheet, QUESTIONS_HEADER } from '../main/xlsx/questions';
+import {
+  parseQuestionsSheet,
+  writeQuestionsSheet,
+  QUESTIONS_HEADER,
+} from '../main/xlsx/questions';
 import {
   importQuestionsFile,
   writeQuestionsTemplate,
@@ -275,6 +279,151 @@ describe('importQuestionsFile / writeQuestionsTemplate', () => {
     });
     expect(existsSync(join(dstDir, 'new.png'))).toBe(true);
     expect(existsSync(join(dstDir, 'old.webp'))).toBe(false);
+  });
+
+  it('режим append дозагружает только новые вопросы и считает дубли', async () => {
+    // исходный банк
+    const file1 = join(dir, 'base.xlsx');
+    await writeXlsxFile([
+      HEADER,
+      validRow({ 2: 'Старый вопрос' }),
+      validRow({ 0: 'Химия', 2: 'Химический' }),
+    ]).toFile(file1);
+    await importQuestionsFile(file1, db);
+    expect(listQuestions(db)).toHaveLength(2);
+
+    // файл с дублем, новым вопросом и невалидной строкой
+    const file2 = join(dir, 'more.xlsx');
+    await writeXlsxFile([
+      HEADER,
+      validRow({ 2: 'Старый вопрос' }), // дубликат существующего
+      validRow({ 2: 'Новый вопрос', 7: 4 }), // новый
+      validRow({ 2: 'Новый вопрос' }), // дубликат внутри файла
+      validRow({ 2: '' }), // невалидная, строка 5
+    ]).toFile(file2);
+
+    const res = asResult(
+      await importQuestionsFile(file2, db, { mode: 'append' }),
+    );
+    expect(res.mode).toBe('append');
+    expect(res.loaded).toBe(1);
+    expect(res.duplicates).toBe(2);
+    expect(res.skipped).toEqual([
+      { row: 2, reason: 'дубликат' },
+      { row: 4, reason: 'дубликат' },
+      { row: 5, reason: expect.stringContaining('пустые') },
+    ]);
+    expect(listQuestions(db)).toHaveLength(3);
+    expect(listQuestions(db).map((r) => r.text)).toContain('Новый вопрос');
+    expect(listQuestions(db).map((r) => r.text)).toContain('Старый вопрос');
+  });
+
+  it('append с изображениями: копирует только файлы добавляемых строк', async () => {
+    const srcDir = join(dir, 'imgs-src');
+    mkdirSync(srcDir, { recursive: true });
+    writeFileSync(join(srcDir, 'dup.png'), 'DUP');
+    writeFileSync(join(srcDir, 'fresh.png'), 'FRESH');
+
+    // банк уже содержит вопрос с dup.png
+    const base = join(dir, 'base-img.xlsx');
+    await writeXlsxFile([HEADER, validRow({ 9: 'dup.png' })]).toFile(base);
+    await importQuestionsFile(base, db, {
+      sourceImagesDir: srcDir,
+      imagesDir: join(dir, 'imgs-dst'),
+    });
+
+    const more = join(dir, 'more-img.xlsx');
+    await writeXlsxFile([
+      HEADER,
+      validRow({ 9: 'dup.png' }), // дубликат — не должен перезаписываться/считаться
+      validRow({ 2: 'С картинкой', 9: 'fresh.png' }),
+    ]).toFile(more);
+
+    const dstDir = join(dir, 'imgs-dst');
+    const res = asResult(
+      await importQuestionsFile(more, db, {
+        mode: 'append',
+        sourceImagesDir: srcDir,
+        imagesDir: dstDir,
+      }),
+    );
+    expect(res.loaded).toBe(1);
+    expect(res.duplicates).toBe(1);
+    expect(existsSync(join(dstDir, 'fresh.png'))).toBe(true);
+    expect(existsSync(join(dstDir, 'dup.png'))).toBe(true);
+    expect(
+      listQuestions(db).find((r) => r.text === 'С картинкой')?.image,
+    ).toBe('fresh.png');
+  });
+
+  it('append-чистка сирот сохраняет изображения существующего банка', async () => {
+    const dstDir = join(dir, 'imgs-dst');
+    mkdirSync(dstDir, { recursive: true });
+    writeFileSync(join(dstDir, 'keep.png'), 'KEEP');
+    writeFileSync(join(dstDir, 'orphan.webp'), 'ORPHAN');
+
+    // банк ссылается на keep.png
+    const { replaceAllQuestions } = await import('../main/db/repo');
+    replaceAllQuestions(db, [
+      {
+        discipline: 'Физика',
+        chapter: 'Г1',
+        text: 'С image',
+        optionA: 'a',
+        optionB: 'b',
+        optionC: 'c',
+        optionD: 'd',
+        correctAnswer: 1,
+        note: '',
+        image: 'keep.png',
+      },
+    ]);
+
+    const file = join(dir, 'app.xlsx');
+    await writeXlsxFile([HEADER, validRow({ 2: 'Добавленный' })]).toFile(file);
+    await importQuestionsFile(file, db, {
+      mode: 'append',
+      imagesDir: dstDir,
+    });
+    expect(existsSync(join(dstDir, 'keep.png'))).toBe(true);
+    expect(existsSync(join(dstDir, 'orphan.webp'))).toBe(false);
+  });
+
+  it('writeQuestionsSheet выгружает вопросы в формате шаблона', async () => {
+    const file = join(dir, 'export.xlsx');
+    await writeQuestionsSheet(file, [
+      {
+        discipline: 'Физика',
+        chapter: 'Г1',
+        text: 'Вопрос?',
+        optionA: 'a',
+        optionB: 'b',
+        optionC: 'c',
+        optionD: 'd',
+        correctAnswer: 3,
+        note: 'н',
+        image: 'p.png',
+      },
+    ]);
+    const sheet = await readSheet(file);
+    expect(sheet[0].map(String)).toEqual([...HEADER]);
+    expect(sheet[1].map(String)).toEqual([
+      'Физика',
+      'Г1',
+      'Вопрос?',
+      'a',
+      'b',
+      'c',
+      'd',
+      '3',
+      'н',
+      'p.png',
+    ]);
+    // файл повторно импортируется без потерь
+    const { valid, skipped } = parseQuestionsSheet(sheet);
+    expect(skipped).toHaveLength(0);
+    expect(valid).toHaveLength(1);
+    expect(valid[0].image).toBe('p.png');
   });
 
   it('импорт без изображений очищает каталог images', async () => {

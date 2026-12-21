@@ -83,6 +83,81 @@ export function listQuestions(
     .all();
 }
 
+export function updateQuestion(
+  db: Db,
+  id: number,
+  input: QuestionInput,
+): boolean {
+  const v = questionInputSchema.parse(input);
+  const res = db
+    .update(questions)
+    .set({ ...v, note: v.note ?? '', image: v.image ?? '' })
+    .where(eq(questions.id, id))
+    .run();
+  return res.changes > 0;
+}
+
+export function createQuestion(db: Db, input: QuestionInput): number {
+  const v = questionInputSchema.parse(input);
+  const res = db
+    .insert(questions)
+    .values({ ...v, note: v.note ?? '', image: v.image ?? '' })
+    .run();
+  return Number(res.lastInsertRowid);
+}
+
+export function deleteQuestion(db: Db, id: number): boolean {
+  const res = db.delete(questions).where(eq(questions.id, id)).run();
+  return res.changes > 0;
+}
+
+function questionDedupeKey(r: {
+  discipline: string;
+  chapter: string;
+  text: string;
+}): string {
+  const norm = (s: string) => s.trim().toLowerCase();
+  return [norm(r.discipline), norm(r.chapter), norm(r.text)].join('|');
+}
+
+export function addQuestions(
+  db: Db,
+  rows: QuestionInput[],
+  opts: { dedupe?: boolean } = {},
+): { added: number; duplicates: number; duplicateIndexes: number[] } {
+  let added = 0;
+  let duplicates = 0;
+  const duplicateIndexes: number[] = [];
+  db.transaction((tx) => {
+    const seen = opts.dedupe
+      ? new Set(
+          tx
+            .select({
+              discipline: questions.discipline,
+              chapter: questions.chapter,
+              text: questions.text,
+            })
+            .from(questions)
+            .all()
+            .map(questionDedupeKey),
+        )
+      : null;
+    rows.forEach((r, i) => {
+      const v = questionInputSchema.parse(r);
+      const key = questionDedupeKey(v);
+      if (seen?.has(key)) {
+        duplicates += 1;
+        duplicateIndexes.push(i);
+        return;
+      }
+      seen?.add(key);
+      tx.insert(questions).values(v).run();
+      added += 1;
+    });
+  });
+  return { added, duplicates, duplicateIndexes };
+}
+
 export function listChapters(db: Db, discipline?: string): string[] {
   const rows = db
     .selectDistinct({ chapter: questions.chapter })

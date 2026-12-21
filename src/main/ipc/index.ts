@@ -4,6 +4,9 @@ import {
   studentInputSchema,
   examResultInputSchema,
   replaceAllQuestions,
+  updateQuestion,
+  deleteQuestion,
+  createQuestion,
   listQuestions,
   listChapters,
   listDisciplines,
@@ -31,7 +34,13 @@ import {
   teacherPasswordState,
   setInitialTeacherPassword,
 } from '../auth/passwords';
-import { importQuestionsFile, writeQuestionsTemplate } from '../xlsx/import';
+import {
+  importQuestionsFile,
+  pruneOrphanImages,
+  writeQuestionsTemplate,
+} from '../xlsx/import';
+import { writeQuestionsSheet } from '../xlsx/questions';
+import { storeQuestionImage } from '../images';
 import { importStudentsFile, writeStudentsTemplate } from '../xlsx/students-io';
 import { importStatsFile } from '../xlsx/results-merge';
 import {
@@ -47,6 +56,7 @@ import type { AppInfo } from '../../shared/types';
 export interface FileDialogs {
   pickXlsx(): Promise<string | null>;
   pickDirectory(): Promise<string | null>;
+  pickImage(): Promise<string | null>;
   saveXlsx(defaultName: string): Promise<string | null>;
 }
 
@@ -128,6 +138,19 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
     listChapters(db, discipline),
   );
   ipc.handle('db:questions:disciplines', () => listDisciplines(db));
+  ipc.handle('db:questions:update', (_e, id: number, input: unknown) => {
+    const ok = updateQuestion(db, Number(id), questionInputSchema.parse(input));
+    if (ok && deps.imagesDir) pruneOrphanImages(db, deps.imagesDir);
+    return ok;
+  });
+  ipc.handle('db:questions:delete', (_e, id: number) => {
+    const ok = deleteQuestion(db, Number(id));
+    if (ok && deps.imagesDir) pruneOrphanImages(db, deps.imagesDir);
+    return ok;
+  });
+  ipc.handle('db:questions:create', (_e, input: unknown) =>
+    createQuestion(db, questionInputSchema.parse(input)),
+  );
 
   // students
   ipc.handle('db:students:add', (_e, rows: unknown) =>
@@ -164,6 +187,11 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   // files & question import
   ipc.handle('files:pickXlsx', () => deps.files?.pickXlsx() ?? null);
   ipc.handle('files:pickDirectory', () => deps.files?.pickDirectory() ?? null);
+  ipc.handle('files:pickImage', async () => {
+    const src = await deps.files?.pickImage();
+    if (!src || !deps.imagesDir) return null;
+    return storeQuestionImage(src, deps.imagesDir);
+  });
   ipc.handle(
     'files:saveXlsx',
     (_e, defaultName: string) =>
@@ -171,8 +199,9 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   );
   ipc.handle(
     'questions:importFile',
-    (_e, path: string, sourceImagesDir?: string) =>
+    (_e, path: string, mode?: string, sourceImagesDir?: string) =>
       importQuestionsFile(String(path), db, {
+        mode: mode === 'append' ? 'append' : 'replace',
         sourceImagesDir:
           sourceImagesDir === undefined || sourceImagesDir === null
             ? undefined
@@ -182,6 +211,14 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   );
   ipc.handle('questions:downloadTemplate', (_e, path: string) =>
     writeQuestionsTemplate(String(path)),
+  );
+  ipc.handle(
+    'questions:exportXlsx',
+    async (_e, path: string, chapter?: string, discipline?: string) => {
+      const rows = listQuestions(db, { chapter, discipline });
+      await writeQuestionsSheet(String(path), rows);
+      return rows.length;
+    },
   );
   ipc.handle('students:importFile', (_e, path: string) =>
     importStudentsFile(String(path), db),

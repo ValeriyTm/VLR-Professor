@@ -1,3 +1,4 @@
+import writeXlsxFile from 'write-excel-file/node';
 import type { QuestionInput } from '../db/repo';
 
 export const QUESTIONS_HEADER = [
@@ -24,8 +25,13 @@ export interface SkippedRow {
   reason: string;
 }
 
+export interface ParsedQuestion extends QuestionInput {
+  /** Номер строки в листе (1-based, с учётом шапки). */
+  row: number;
+}
+
 export interface ParsedQuestions {
-  valid: QuestionInput[];
+  valid: ParsedQuestion[];
   skipped: SkippedRow[];
 }
 
@@ -44,7 +50,7 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
   const noteIdx = header.indexOf('Примечание');
   const imageIdx = header.indexOf('Изображение');
 
-  const valid: QuestionInput[] = [];
+  const valid: ParsedQuestion[] = [];
   const skipped: SkippedRow[] = [];
 
   for (let i = 1; i < rows.length; i++) {
@@ -97,8 +103,29 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
       correctAnswer: answerNum,
       note,
       image,
+      row: rowNumber,
     });
   }
 
   return { valid, skipped };
+}
+
+/** Записывает вопросы в xlsx в формате шаблона (QUESTIONS_HEADER). */
+export async function writeQuestionsSheet(
+  path: string,
+  rows: QuestionInput[],
+): Promise<void> {
+  const data = rows.map((q) => [
+    q.discipline,
+    q.chapter,
+    q.text,
+    q.optionA,
+    q.optionB,
+    q.optionC,
+    q.optionD,
+    q.correctAnswer,
+    q.note ?? '',
+    q.image ?? '',
+  ]);
+  await writeXlsxFile([[...QUESTIONS_HEADER], ...data]).toFile(path);
 }

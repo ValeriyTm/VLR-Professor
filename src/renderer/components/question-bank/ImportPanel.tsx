@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from '@/renderer/components/ui/dialog';
 import type { QuestionsImportResult } from '@/shared/types';
+import CreateQuestionDialog from './CreateQuestionDialog';
 
 export default function ImportPanel({
   onImported,
@@ -24,13 +25,19 @@ export default function ImportPanel({
   onImported: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [modePrompt, setModePrompt] = useState<string | null>(null);
+  const [mode, setMode] = useState<'replace' | 'append'>('replace');
   const [imagesPrompt, setImagesPrompt] = useState<{
     path: string;
     count: number;
   } | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const showResult = (res: QuestionsImportResult) => {
     toast.success(`Загружено вопросов: ${res.loaded}`);
+    if (res.mode === 'append' && res.duplicates) {
+      toast.info(`Пропущено дубликатов: ${res.duplicates}`);
+    }
     if (res.missingImages && res.missingImages.length > 0) {
       toast.warning(`Изображения не найдены: ${res.missingImages.length}`, {
         description: res.missingImages.slice(0, 5).join(', '),
@@ -56,14 +63,37 @@ export default function ImportPanel({
     try {
       const path = await window.api.files.pickXlsx();
       if (!path) return;
-      const res = await window.api.questions.importFile(path);
-      // в файле есть изображения — сначала поясняющая модалка,
-      // затем выбор папки с изображениями
-      if ('needsImagesDir' in res) {
-        setImagesPrompt({ path, count: res.files.length });
-        return;
-      }
-      showResult(res);
+      setModePrompt(path);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Ошибка загрузки файла');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runImport = async (
+    path: string,
+    m: 'replace' | 'append',
+    imagesDir?: string,
+  ) => {
+    const res = await window.api.questions.importFile(path, m, imagesDir);
+    // в файле есть изображения — сначала поясняющая модалка,
+    // затем выбор папки с изображениями
+    if ('needsImagesDir' in res) {
+      setImagesPrompt({ path, count: res.files.length });
+      return;
+    }
+    showResult(res);
+  };
+
+  const confirmMode = async (m: 'replace' | 'append') => {
+    const path = modePrompt;
+    setModePrompt(null);
+    if (!path) return;
+    setMode(m);
+    setBusy(true);
+    try {
+      await runImport(path, m);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Ошибка загрузки файла');
     } finally {
@@ -79,9 +109,7 @@ export default function ImportPanel({
     try {
       const dir = await window.api.files.pickDirectory();
       if (!dir) return;
-      const res = await window.api.questions.importFile(pending.path, dir);
-      if ('needsImagesDir' in res) return;
-      showResult(res);
+      await runImport(pending.path, mode, dir);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Ошибка загрузки файла');
     } finally {
@@ -95,14 +123,59 @@ export default function ImportPanel({
         <CardTitle>Загрузка банка вопросов</CardTitle>
         <CardDescription>
           Выберите xlsx-файл с колонками: Глава, Вопрос, A, B, C, D, Правильный
-          ответ. Текущий банк будет полностью заменён.
+          ответ. После выбора файла нужно будет указать режим: перезаписать
+          банк целиком или дозагрузить новые вопросы.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-wrap gap-2">
         <Button onClick={pickAndImport} disabled={busy}>
           {busy ? 'Загрузка…' : 'Выбрать файл и загрузить'}
         </Button>
+        <Button variant="outline" onClick={() => setCreateOpen(true)}>
+          Вручную создать вопрос
+        </Button>
       </CardContent>
+
+      <CreateQuestionDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        onCreated={onImported}
+      />
+
+      <Dialog
+        open={modePrompt !== null}
+        onOpenChange={(open) => {
+          if (!open) setModePrompt(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Режим загрузки</DialogTitle>
+            <DialogDescription>
+              Файл выбран. Как добавить вопросы в банк?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="flex-col gap-2 sm:flex-col">
+            <Button onClick={() => confirmMode('replace')} disabled={busy}>
+              Перезаписать банк
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => confirmMode('append')}
+              disabled={busy}
+            >
+              Дозагрузить к существующим
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => setModePrompt(null)}
+              disabled={busy}
+            >
+              Отмена
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={imagesPrompt !== null}

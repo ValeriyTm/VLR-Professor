@@ -14,6 +14,7 @@ import {
   isSafeImageName,
   copyQuestionImages,
   removeOrphanImages,
+  storeQuestionImage,
 } from '../main/images';
 
 describe('isSafeImageName', () => {
@@ -104,5 +105,36 @@ describe('copyQuestionImages / removeOrphanImages', () => {
     expect(() =>
       removeOrphanImages(join(src, 'nope'), new Set()),
     ).not.toThrow();
+  });
+});
+
+describe('storeQuestionImage', () => {
+  let base: string;
+  let src: string;
+  let dst: string;
+
+  beforeEach(() => {
+    base = mkdtempSync(join(tmpdir(), 'vlr-store-img-'));
+    src = join(base, 'picked');
+    dst = join(base, 'images');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(join(src, 'photo.png'), 'PNGDATA');
+    writeFileSync(join(src, 'doc.txt'), 'TXT');
+  });
+
+  afterEach(() => {
+    rmSync(base, { recursive: true, force: true });
+  });
+
+  it('копирует файл и возвращает basename', () => {
+    const name = storeQuestionImage(join(src, 'photo.png'), dst);
+    expect(name).toBe('photo.png');
+    expect(readFileSync(join(dst, 'photo.png'), 'utf8')).toBe('PNGDATA');
+  });
+
+  it('отклоняет неподдерживаемое расширение и несуществующий файл', () => {
+    expect(storeQuestionImage(join(src, 'doc.txt'), dst)).toBeNull();
+    expect(storeQuestionImage(join(src, 'absent.png'), dst)).toBeNull();
+    expect(existsSync(dst)).toBe(false);
   });
 });

@@ -1,7 +1,12 @@
 import { readSheet } from 'read-excel-file/node';
 import writeXlsxFile from 'write-excel-file/node';
 import { parseQuestionsSheet, QUESTIONS_HEADER } from './questions';
-import { replaceAllQuestions, type Db } from '../db/repo';
+import {
+  addQuestions,
+  listQuestions,
+  replaceAllQuestions,
+  type Db,
+} from '../db/repo';
 import type { SkippedRow } from './questions';
 import {
   copyQuestionImages,
@@ -12,6 +17,8 @@ export interface ImportQuestionsResult {
   loaded: number;
   skipped: SkippedRow[];
   missingImages?: string[];
+  duplicates?: number;
+  mode?: 'replace' | 'append';
 }
 
 export interface ImportQuestionsNeedsImages {
@@ -24,10 +31,22 @@ export type ImportQuestionsResponse =
   | ImportQuestionsNeedsImages;
 
 export interface ImportQuestionsOptions {
+  /** 'replace' — полная замена банка, 'append' — дозагрузка с дедупликацией. */
+  mode?: 'replace' | 'append';
   /** Папка с изображениями, выбранная пользователем (source). */
   sourceImagesDir?: string;
   /** Каталог изображений приложения (%APPDATA%/.../images). */
   imagesDir?: string;
+}
+
+/** Удаляет файлы-«сироты» по фактическому набору image в банке. */
+export function pruneOrphanImages(db: Db, imagesDir: string): void {
+  const keep = new Set(
+    listQuestions(db)
+      .map((q) => q.image)
+      .filter((n) => n !== ''),
+  );
+  removeOrphanImages(imagesDir, keep);
 }
 
 export async function importQuestionsFile(
@@ -35,6 +54,7 @@ export async function importQuestionsFile(
   db: Db,
   opts: ImportQuestionsOptions = {},
 ): Promise<ImportQuestionsResponse> {
+  const mode = opts.mode ?? 'replace';
   const sheet = await readSheet(path);
   const { valid, skipped } = parseQuestionsSheet(sheet);
   if (valid.length === 0) {
@@ -67,18 +87,27 @@ export async function importQuestionsFile(
     for (const q of valid) q.image = '';
   }
 
-  replaceAllQuestions(db, valid);
-
-  // Чистим файлы-«сироты»: после полной перезаписи банка в каталоге
-  // остаются только изображения, на которые ссылаются новые вопросы.
-  if (opts.imagesDir) {
-    const keep = new Set(
-      valid.map((q) => q.image ?? '').filter((n) => n !== ''),
-    );
-    removeOrphanImages(opts.imagesDir, keep);
+  let loaded = 0;
+  let duplicates: number | undefined;
+  if (mode === 'append') {
+    const res = addQuestions(db, valid, { dedupe: true });
+    loaded = res.added;
+    duplicates = res.duplicates;
+    for (const i of res.duplicateIndexes) {
+      skipped.push({ row: valid[i].row, reason: 'дубликат' });
+    }
+    skipped.sort((a, b) => a.row - b.row);
+  } else {
+    replaceAllQuestions(db, valid);
+    loaded = valid.length;
   }
 
-  return { loaded: valid.length, skipped, missingImages };
+  // Чистим файлы-«сироты» по фактическому набору image в банке.
+  if (opts.imagesDir) {
+    pruneOrphanImages(db, opts.imagesDir);
+  }
+
+  return { loaded, skipped, missingImages, duplicates, mode };
 }
 
 export async function writeQuestionsTemplate(path: string): Promise<void> {

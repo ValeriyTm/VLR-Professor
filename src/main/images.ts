@@ -68,6 +68,27 @@ export function copyQuestionImages(
   return { copied, missing };
 }
 
+/**
+ * Копирует выбранный пользователем файл изображения в `dir`
+ * и возвращает его имя (basename). null — если имя небезопасно
+ * или не является поддерживаемым изображением.
+ */
+export function storeQuestionImage(
+  srcPath: string,
+  dir: string,
+): string | null {
+  const name = path.basename(srcPath);
+  if (!isSafeImageName(name) || !existsSync(srcPath)) return null;
+  try {
+    if (!statSync(srcPath).isFile()) return null;
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(srcPath, path.join(dir, name));
+    return name;
+  } catch {
+    return null;
+  }
+}
+
 /** Удаляет файлы в `dir` с whitelisted расширениями, не входящие в `keep`. */
 export function removeOrphanImages(dir: string, keep: Set<string>): void {
   if (!existsSync(dir)) return;

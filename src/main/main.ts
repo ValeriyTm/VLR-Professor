@@ -115,6 +115,12 @@ const createWindow = () => {
 };
 
 const XLSX_FILTERS = [{ name: 'Excel', extensions: ['xlsx'] }];
+const IMAGE_FILTERS = [
+  {
+    name: 'Изображения',
+    extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'avif'],
+  },
+];
 
 app.whenReady().then(() => {
   // vlr-img://img/<имя файла> — отдаёт только файлы из каталога
@@ -168,6 +174,13 @@ app.whenReady().then(() => {
       pickDirectory: async () => {
         const r = await dialog.showOpenDialog({
           properties: ['openDirectory'],
+        });
+        return r.canceled ? null : (r.filePaths[0] ?? null);
+      },
+      pickImage: async () => {
+        const r = await dialog.showOpenDialog({
+          properties: ['openFile'],
+          filters: IMAGE_FILTERS,
         });
         return r.canceled ? null : (r.filePaths[0] ?? null);
       },

@@ -60,6 +60,8 @@ export interface QuestionsImportResult {
   loaded: number;
   skipped: SkippedRow[];
   missingImages?: string[];
+  duplicates?: number;
+  mode?: 'replace' | 'append';
 }
 
 export interface QuestionsImportNeedsImages {
@@ -171,6 +173,9 @@ export interface AppApi {
       list(chapter?: string, discipline?: string): Promise<QuestionRecord[]>;
       chapters(discipline?: string): Promise<string[]>;
       disciplines(): Promise<string[]>;
+      update(id: number, input: QuestionInput): Promise<boolean>;
+      delete(id: number): Promise<boolean>;
+      create(input: QuestionInput): Promise<number>;
     };
     students: {
       add(rows: StudentInput[]): Promise<{ added: number; duplicates: number }>;
@@ -199,15 +204,22 @@ export interface AppApi {
   files: {
     pickXlsx(): Promise<string | null>;
     pickDirectory(): Promise<string | null>;
+    pickImage(): Promise<string | null>;
     saveXlsx(defaultName: string): Promise<string | null>;
   };
 
   questions: {
     importFile(
       path: string,
+      mode?: 'replace' | 'append',
       sourceImagesDir?: string,
     ): Promise<QuestionsImportResponse>;
     downloadTemplate(path: string): Promise<void>;
+    exportXlsx(
+      path: string,
+      chapter?: string,
+      discipline?: string,
+    ): Promise<number>;
   };
 
   students: {

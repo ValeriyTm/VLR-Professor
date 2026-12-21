@@ -26,6 +26,10 @@ const api: AppApi = {
       chapters: (discipline) =>
         ipcRenderer.invoke('db:questions:chapters', discipline),
       disciplines: () => ipcRenderer.invoke('db:questions:disciplines'),
+      update: (id, input) =>
+        ipcRenderer.invoke('db:questions:update', id, input),
+      delete: (id) => ipcRenderer.invoke('db:questions:delete', id),
+      create: (input) => ipcRenderer.invoke('db:questions:create', input),
     },
     students: {
       add: (rows) => ipcRenderer.invoke('db:students:add', rows),
@@ -55,15 +59,18 @@ const api: AppApi = {
   files: {
     pickXlsx: () => ipcRenderer.invoke('files:pickXlsx'),
     pickDirectory: () => ipcRenderer.invoke('files:pickDirectory'),
+    pickImage: () => ipcRenderer.invoke('files:pickImage'),
     saveXlsx: (defaultName) =>
       ipcRenderer.invoke('files:saveXlsx', defaultName),
   },
 
   questions: {
-    importFile: (path, sourceImagesDir) =>
-      ipcRenderer.invoke('questions:importFile', path, sourceImagesDir),
+    importFile: (path, mode, sourceImagesDir) =>
+      ipcRenderer.invoke('questions:importFile', path, mode, sourceImagesDir),
     downloadTemplate: (path) =>
       ipcRenderer.invoke('questions:downloadTemplate', path),
+    exportXlsx: (path, chapter, discipline) =>
+      ipcRenderer.invoke('questions:exportXlsx', path, chapter, discipline),
   },
 
   students: {

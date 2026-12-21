@@ -5,6 +5,9 @@ import path from 'node:path';
 import {
   createDb,
   replaceAllQuestions,
+  updateQuestion,
+  deleteQuestion,
+  addQuestions,
   listQuestions,
   listChapters,
   listDisciplines,
@@ -95,6 +98,80 @@ describe('db repositories', () => {
     expect(listChapters(db)).toEqual(['Г1', 'Г2', 'Г9']);
 
     expect(listDisciplines(db)).toEqual(['Биология', 'Физика']);
+  });
+
+  it('updates and deletes a single question', () => {
+    replaceAllQuestions(db, [q({ text: 'Старый' }), q({ text: 'Другой' })]);
+    const target = listQuestions(db).find((r) => r.text === 'Старый')!;
+    const other = listQuestions(db).find((r) => r.text === 'Другой')!;
+
+    expect(
+      updateQuestion(db, target.id, {
+        ...q({ text: 'Новый', note: 'прим.', image: 'p.png' }),
+      }),
+    ).toBe(true);
+    const updated = listQuestions(db).find((r) => r.id === target.id)!;
+    expect(updated.text).toBe('Новый');
+    expect(updated.note).toBe('прим.');
+    expect(updated.image).toBe('p.png');
+    // соседняя запись не тронута
+    expect(listQuestions(db).find((r) => r.id === other.id)!.text).toBe(
+      'Другой',
+    );
+
+    expect(updateQuestion(db, 9999, q())).toBe(false);
+    expect(deleteQuestion(db, target.id)).toBe(true);
+    expect(listQuestions(db)).toHaveLength(1);
+    expect(deleteQuestion(db, 9999)).toBe(false);
+  });
+
+  it('rejects invalid question input on update/create', () => {
+    replaceAllQuestions(db, [q()]);
+    const target = listQuestions(db)[0];
+    expect(() =>
+      updateQuestion(db, target.id, { ...q(), text: '' }),
+    ).toThrow();
+    expect(() =>
+      addQuestions(db, [{ ...q(), correctAnswer: 9 }]),
+    ).toThrow();
+  });
+
+  it('adds questions with dedupe against bank and within batch', () => {
+    replaceAllQuestions(db, [
+      q({ discipline: 'Физика', chapter: 'Г1', text: 'Вопрос 1' }),
+    ]);
+    const res = addQuestions(
+      db,
+      [
+        // дубликат существующего (регистр/пробелы не важны)
+        q({
+          discipline: '  физика ',
+          chapter: 'г1',
+          text: '  вопрос 1 ',
+        }),
+        // новый вопрос
+        q({ discipline: 'Физика', chapter: 'Г1', text: 'Вопрос 2' }),
+        // дубликат внутри порции
+        q({ discipline: 'Физика', chapter: 'Г1', text: 'Вопрос 2' }),
+        // тот же текст, но другая глава — не дубликат
+        q({ discipline: 'Физика', chapter: 'Г2', text: 'Вопрос 2' }),
+      ],
+      { dedupe: true },
+    );
+    expect(res.added).toBe(2);
+    expect(res.duplicates).toBe(2);
+    // индексы дубликатов: 0 — совпадение с банком, 2 — дубль внутри порции
+    expect(res.duplicateIndexes).toEqual([0, 2]);
+    expect(listQuestions(db)).toHaveLength(3);
+  });
+
+  it('adds questions without dedupe when option is off', () => {
+    replaceAllQuestions(db, [q({ text: 'Один' })]);
+    const res = addQuestions(db, [q({ text: 'Один' })]);
+    expect(res.added).toBe(1);
+    expect(res.duplicates).toBe(0);
+    expect(res.duplicateIndexes).toEqual([]);
+    expect(listQuestions(db)).toHaveLength(2);
   });
 
   it('deduplicates students by ФИО+группа', () => {

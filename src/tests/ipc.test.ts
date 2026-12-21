@@ -202,6 +202,7 @@ describe('registerIpcHandlers', () => {
       files: {
         pickXlsx: async () => '/tmp/file.xlsx',
         pickDirectory: async () => '/tmp/imgdir',
+        pickImage: async () => '/tmp/pic/pic.png',
         saveXlsx: async () => '/tmp/out.xlsx',
       },
     });
