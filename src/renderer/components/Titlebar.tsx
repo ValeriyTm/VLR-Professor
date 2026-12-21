@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Copy,
   Info,
@@ -48,6 +49,7 @@ function TitleBarButton({
 }
 
 export default function Titlebar() {
+  const { t } = useTranslation();
   const [state, setState] = useState<WindowState>({
     maximized: false,
     fullscreen: false,
@@ -88,10 +90,10 @@ export default function Titlebar() {
             className="flex h-8 items-center gap-1.5 px-3 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <Info className="h-3.5 w-3.5" />
-            О программе
+            {t('titlebar.about')}
           </button>
           <TitleBarButton
-            title="Обновить"
+            title={t('titlebar.reload')}
             disabled={examActive}
             onClick={() => void w?.reload()}
           >
@@ -99,7 +101,9 @@ export default function Titlebar() {
           </TitleBarButton>
           <TitleBarButton
             title={
-              state.fullscreen ? 'Выйти из полного экрана' : 'Полный экран'
+              state.fullscreen
+                ? t('titlebar.exitFullscreen')
+                : t('titlebar.fullscreen')
             }
             onClick={() => void w?.toggleFullscreen()}
           >
@@ -109,11 +113,16 @@ export default function Titlebar() {
               <Maximize className="h-4 w-4" />
             )}
           </TitleBarButton>
-          <TitleBarButton title="Свернуть" onClick={() => void w?.minimize()}>
+          <TitleBarButton
+            title={t('titlebar.minimize')}
+            onClick={() => void w?.minimize()}
+          >
             <Minus className="h-4 w-4" />
           </TitleBarButton>
           <TitleBarButton
-            title={state.maximized ? 'Восстановить' : 'Развернуть'}
+            title={
+              state.maximized ? t('titlebar.restore') : t('titlebar.maximize')
+            }
             onClick={() => void w?.toggleMaximize()}
           >
             {state.maximized ? (
@@ -123,7 +132,7 @@ export default function Titlebar() {
             )}
           </TitleBarButton>
           <TitleBarButton
-            title="Закрыть"
+            title={t('titlebar.close')}
             danger
             onClick={() => void w?.close()}
           >

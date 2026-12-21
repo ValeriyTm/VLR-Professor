@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -33,6 +34,7 @@ const ALL = '__all__';
 type ConfirmAction = 'cancel' | 'exit' | 'delete' | null;
 
 export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
+  const { t } = useTranslation();
   const [questions, setQuestions] = useState<QuestionRecord[]>([]);
   const [chapters, setChapters] = useState<string[]>([]);
   const [disciplines, setDisciplines] = useState<string[]>([]);
@@ -94,9 +96,7 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
   }, [draft?.discipline]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const editing = editId !== null && draft !== null;
-  const original = editing
-    ? questions.find((q) => q.id === editId)
-    : undefined;
+  const original = editing ? questions.find((q) => q.id === editId) : undefined;
   const dirty =
     editing &&
     original !== undefined &&
@@ -171,20 +171,20 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
   const save = async () => {
     if (!draft || !editId) return;
     if (!draftValid()) {
-      toast.error('Заполните все обязательные поля');
+      toast.error(t('questionsTable.requiredFields'));
       return;
     }
     try {
       const ok = await window.api.db.questions.update(editId, draft);
       if (!ok) {
-        toast.error('Вопрос не найден');
+        toast.error(t('questionsTable.notFound'));
         return;
       }
-      toast.success('Вопрос сохранён');
+      toast.success(t('questionsTable.saved'));
       exitEdit();
       load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка сохранения');
+      toast.error(e instanceof Error ? e.message : t('common.saveError'));
     }
   };
 
@@ -193,14 +193,14 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
     try {
       const ok = await window.api.db.questions.delete(editId);
       if (!ok) {
-        toast.error('Вопрос не найден');
+        toast.error(t('questionsTable.notFound'));
         return;
       }
-      toast.success('Вопрос удалён');
+      toast.success(t('questionsTable.deleted'));
       exitEdit();
       load();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка удаления');
+      toast.error(e instanceof Error ? e.message : t('common.saveError'));
     }
   };
 
@@ -213,27 +213,31 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
         chapter === ALL ? undefined : chapter,
         discipline === ALL ? undefined : discipline,
       );
-      toast.success(`Экспортировано вопросов: ${count}`);
+      toast.success(t('questionsTable.exportDone', { count }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка экспорта');
+      toast.error(
+        e instanceof Error ? e.message : t('questionsTable.exportError'),
+      );
     }
   };
 
   const confirmText =
     confirm === 'delete'
-      ? 'Удалить вопрос? Действие необратимо.'
-      : 'Есть несохранённые изменения. Отменить редактирование?';
+      ? t('questionsTable.confirmDeleteText')
+      : t('questionsTable.confirmCancelText');
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm text-muted-foreground">Дисциплина:</span>
+        <span className="text-sm text-muted-foreground">
+          {t('questionsTable.disciplineLabel')}
+        </span>
         <Select value={discipline} onValueChange={onDisciplineChange}>
           <SelectTrigger className="w-56">
-            <SelectValue placeholder="Все дисциплины" />
+            <SelectValue placeholder={t('common.allDisciplines')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Все дисциплины</SelectItem>
+            <SelectItem value={ALL}>{t('common.allDisciplines')}</SelectItem>
             {disciplines.map((d) => (
               <SelectItem key={d} value={d}>
                 {d}
@@ -241,13 +245,15 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
             ))}
           </SelectContent>
         </Select>
-        <span className="text-sm text-muted-foreground">Глава:</span>
+        <span className="text-sm text-muted-foreground">
+          {t('questionsTable.chapterLabel')}
+        </span>
         <Select value={chapter} onValueChange={setChapter}>
           <SelectTrigger className="w-56">
-            <SelectValue placeholder="Все главы" />
+            <SelectValue placeholder={t('common.allChapters')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Все главы</SelectItem>
+            <SelectItem value={ALL}>{t('common.allChapters')}</SelectItem>
             {chapters.map((c) => (
               <SelectItem key={c} value={c}>
                 {c}
@@ -256,7 +262,7 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
           </SelectContent>
         </Select>
         <span className="text-sm text-muted-foreground">
-          {questions.length} вопросов
+          {t('common.questionsCount', { count: questions.length })}
         </span>
         <Button
           variant="outline"
@@ -264,22 +270,22 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
           onClick={exportXlsx}
           disabled={loading}
         >
-          Экспорт в xlsx
+          {t('common.exportXlsx')}
         </Button>
         {editing && (
           <div className="ml-auto flex items-center gap-2">
             <Button size="sm" onClick={save}>
-              Сохранить
+              {t('common.save')}
             </Button>
             <Button size="sm" variant="outline" onClick={requestCancel}>
-              Отмена
+              {t('common.cancel')}
             </Button>
             <Button
               variant="destructive"
               size="sm"
               onClick={() => setConfirm('delete')}
             >
-              Удалить вопрос
+              {t('questionsTable.deleteQuestion')}
             </Button>
           </div>
         )}
@@ -289,39 +295,17 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
         <Table containerClassName="overflow-visible" className="table-fixed">
           <TableHeader>
             <TableRow>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[3%] bg-background">
-                №
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
-                Дисциплина
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
-                Глава
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words bg-background">
-                Вопрос
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[8%] bg-background">
-                Примечание
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[8%] bg-background">
-                Изображение
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
-                
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
-                
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
-                
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
-                
-              </TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[5%] bg-background">
-                Ответ
-              </TableHead>
+              {t('questionsTable.colNo')}
+              {t('questionsTable.colDiscipline')}
+              {t('questionsTable.colChapter')}
+              {t('questionsTable.colQuestion')}
+              {t('questionsTable.colNote')}
+              {t('questionsTable.colImage')}
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background"></TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background"></TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background"></TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background"></TableHead>
+              {t('questionsTable.colAnswer')}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -331,7 +315,7 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
                   colSpan={11}
                   className="text-center text-muted-foreground"
                 >
-                  Загрузка…
+                  {t('common.loading')}
                 </TableCell>
               </TableRow>
             )}
@@ -341,7 +325,7 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
                   colSpan={11}
                   className="text-center text-muted-foreground"
                 >
-                  Банк вопросов пуст — загрузите xlsx-файл
+                  {t('questionsTable.empty')}
                 </TableCell>
               </TableRow>
             )}
@@ -352,13 +336,11 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
                   <TableRow key={q.id}>
                     <TableCell className="align-top">
                       {isEditing ? (
-                        <span className="text-muted-foreground">
-                          {idx + 1}
-                        </span>
+                        <span className="text-muted-foreground">{idx + 1}</span>
                       ) : (
                         <button
                           type="button"
-                          title="Редактировать"
+                          title={t('common.edit')}
                           className="cursor-pointer text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                           onClick={() => startEdit(q)}
                         >
@@ -404,16 +386,16 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
                             onChange={(e) => setField('image', e.target.value)}
                           />
                         </TableCell>
-                        {(['optionA', 'optionB', 'optionC', 'optionD'] as const).map(
-                          (key) => (
-                            <TableCell key={key} className="align-top">
-                              <Input
-                                value={draft[key]}
-                                onChange={(e) => setField(key, e.target.value)}
-                              />
-                            </TableCell>
-                          ),
-                        )}
+                        {(
+                          ['optionA', 'optionB', 'optionC', 'optionD'] as const
+                        ).map((key) => (
+                          <TableCell key={key} className="align-top">
+                            <Input
+                              value={draft[key]}
+                              onChange={(e) => setField(key, e.target.value)}
+                            />
+                          </TableCell>
+                        ))}
                         <TableCell className="align-top">
                           <Select
                             value={String(draft.correctAnswer)}
@@ -464,7 +446,8 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
                           {q.optionD}
                         </TableCell>
                         <TableCell className="align-top font-semibold whitespace-normal">
-                          {ANSWER_LETTERS[q.correctAnswer - 1] ?? q.correctAnswer}
+                          {ANSWER_LETTERS[q.correctAnswer - 1] ??
+                            q.correctAnswer}
                         </TableCell>
                       </>
                     )}
@@ -486,23 +469,30 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
         ))}
       </datalist>
 
-      <Dialog open={confirm !== null} onOpenChange={(o) => !o && setConfirm(null)}>
+      <Dialog
+        open={confirm !== null}
+        onOpenChange={(o) => !o && setConfirm(null)}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {confirm === 'delete' ? 'Удалить вопрос?' : 'Отменить изменения?'}
+              {confirm === 'delete'
+                ? t('questionsTable.confirmDeleteTitle')
+                : t('questionsTable.confirmCancelTitle')}
             </DialogTitle>
             <DialogDescription>{confirmText}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirm(null)}>
-              Назад
+              {t('questionsTable.back')}
             </Button>
             <Button
               variant={confirm === 'delete' ? 'destructive' : 'default'}
               onClick={runConfirm}
             >
-              {confirm === 'delete' ? 'Удалить' : 'Отменить'}
+              {confirm === 'delete'
+                ? t('questionsTable.deleteQuestion')
+                : t('questionsTable.cancelEdit')}
             </Button>
           </DialogFooter>
         </DialogContent>

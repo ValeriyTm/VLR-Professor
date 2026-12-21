@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import { Input } from '@/renderer/components/ui/input';
@@ -12,13 +13,14 @@ import {
 } from '@/renderer/components/ui/card';
 import type { GradeThresholds } from '@/shared/types';
 
-const FIELDS: { key: keyof GradeThresholds; label: string }[] = [
-  { key: 'grade5Percent', label: 'Оценка 5 — минимум %' },
-  { key: 'grade4Percent', label: 'Оценка 4 — минимум %' },
-  { key: 'grade3Percent', label: 'Оценка 3 — минимум %' },
+const FIELDS: { key: keyof GradeThresholds; labelKey: string }[] = [
+  { key: 'grade5Percent', labelKey: 'thresholds.grade5' },
+  { key: 'grade4Percent', labelKey: 'thresholds.grade4' },
+  { key: 'grade3Percent', labelKey: 'thresholds.grade3' },
 ];
 
 export default function ThresholdsPanel() {
+  const { t } = useTranslation();
   const [values, setValues] = useState<GradeThresholds | null>(null);
   const [draft, setDraft] = useState<Record<keyof GradeThresholds, string>>({
     grade5Percent: '',
@@ -30,27 +32,28 @@ export default function ThresholdsPanel() {
   useEffect(() => {
     window.api.db.settings
       .getThresholds()
-      .then((t) => {
-        if (!t) return;
-        setValues(t);
+      .then((th) => {
+        if (!th) return;
+        setValues(th);
         setDraft({
-          grade5Percent: String(t.grade5Percent),
-          grade4Percent: String(t.grade4Percent),
-          grade3Percent: String(t.grade3Percent),
+          grade5Percent: String(th.grade5Percent),
+          grade4Percent: String(th.grade4Percent),
+          grade3Percent: String(th.grade3Percent),
         });
       })
-      .catch(() => toast.error('Не удалось загрузить пороги'));
+      .catch(() => toast.error(t('thresholds.loadError')));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const parsed = (): GradeThresholds | null => {
     const nums = FIELDS.map((f) => Number(draft[f.key]));
     if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 100)) {
-      toast.error('Пороги должны быть целыми числами 0–100');
+      toast.error(t('thresholds.errRange'));
       return null;
     }
     const [g5, g4, g3] = nums as [number, number, number];
     if (!(g5 > g4 && g4 > g3)) {
-      toast.error('Пороги должны строго убывать: 5 > 4 > 3');
+      toast.error(t('thresholds.errOrder'));
       return null;
     }
     return { grade5Percent: g5, grade4Percent: g4, grade3Percent: g3 };
@@ -64,10 +67,10 @@ export default function ThresholdsPanel() {
       const saved = await window.api.db.settings.setThresholds(input);
       if (saved) {
         setValues(saved);
-        toast.success('Пороги сохранены');
+        toast.success(t('thresholds.saved'));
       }
     } catch {
-      toast.error('Не удалось сохранить пороги');
+      toast.error(t('thresholds.saveError'));
     } finally {
       setBusy(false);
     }
@@ -76,16 +79,13 @@ export default function ThresholdsPanel() {
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle>Пороги оценок</CardTitle>
-        <CardDescription>
-          Минимальный процент верных ответов для каждой оценки. Всё ниже порога
-          «3» получает оценку «2».
-        </CardDescription>
+        <CardTitle>{t('thresholds.title')}</CardTitle>
+        <CardDescription>{t('thresholds.desc')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {FIELDS.map((f) => (
           <div key={f.key} className="flex flex-col gap-1.5">
-            <Label htmlFor={`th-${f.key}`}>{f.label}</Label>
+            <Label htmlFor={`th-${f.key}`}>{t(f.labelKey)}</Label>
             <Input
               id={`th-${f.key}`}
               type="number"
@@ -100,7 +100,7 @@ export default function ThresholdsPanel() {
         ))}
         <div>
           <Button onClick={save} disabled={busy || !values}>
-            Сохранить
+            {t('common.save')}
           </Button>
         </div>
       </CardContent>

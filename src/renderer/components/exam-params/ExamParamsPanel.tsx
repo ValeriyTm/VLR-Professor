@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import { Input } from '@/renderer/components/ui/input';
@@ -13,6 +14,7 @@ import {
 import type { ExamSettings } from '@/shared/types';
 
 export default function ExamParamsPanel() {
+  const { t } = useTranslation();
   const [values, setValues] = useState<ExamSettings | null>(null);
   const [draft, setDraft] = useState({
     questionCount: '',
@@ -33,7 +35,7 @@ export default function ExamParamsPanel() {
           practiceQuestionCount: String(s.practiceQuestionCount),
         });
       })
-      .catch(() => toast.error('Не удалось загрузить параметры экзамена'));
+      .catch(() => toast.error(t('examParams.loadError')));
   }, []);
 
   const save = async () => {
@@ -45,7 +47,7 @@ export default function ExamParamsPanel() {
       questionCount < 5 ||
       questionCount > 30
     ) {
-      toast.error('Число вопросов — целое от 5 до 30');
+      toast.error(t('examParams.errQuestionCount'));
       return;
     }
     if (
@@ -53,7 +55,7 @@ export default function ExamParamsPanel() {
       timeLimitMin < 10 ||
       timeLimitMin > 60
     ) {
-      toast.error('Лимит времени — целое от 10 до 60 минут');
+      toast.error(t('examParams.errTimeLimit'));
       return;
     }
     if (
@@ -61,7 +63,7 @@ export default function ExamParamsPanel() {
       practiceQuestionCount < 1 ||
       practiceQuestionCount > 30
     ) {
-      toast.error('Число вопросов практики — целое от 1 до 30');
+      toast.error(t('examParams.errPracticeCount'));
       return;
     }
     setBusy(true);
@@ -73,10 +75,10 @@ export default function ExamParamsPanel() {
       });
       if (saved) {
         setValues(saved);
-        toast.success('Параметры экзамена сохранены');
+        toast.success(t('examParams.saved'));
       }
     } catch {
-      toast.error('Не удалось сохранить параметры');
+      toast.error(t('examParams.saveError'));
     } finally {
       setBusy(false);
     }
@@ -85,15 +87,12 @@ export default function ExamParamsPanel() {
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle>Параметры экзамена</CardTitle>
-        <CardDescription>
-          Число вопросов, лимит времени и число вопросов практики применяются к
-          следующему запуску экзамена и практики.
-        </CardDescription>
+        <CardTitle>{t('examParams.title')}</CardTitle>
+        <CardDescription>{t('examParams.desc')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="exam-qcount">Число вопросов на экзамене</Label>
+          <Label htmlFor="exam-qcount">{t('examParams.questionCount')}</Label>
           <Input
             id="exam-qcount"
             type="number"
@@ -104,10 +103,12 @@ export default function ExamParamsPanel() {
               setDraft((d) => ({ ...d, questionCount: e.target.value }))
             }
           />
-          <p className="text-xs text-muted-foreground">Диапазон: 5–30</p>
+          <p className="text-xs text-muted-foreground">
+            {t('examParams.range530')}
+          </p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="exam-time">Лимит времени, минут</Label>
+          <Label htmlFor="exam-time">{t('examParams.timeLimit')}</Label>
           <Input
             id="exam-time"
             type="number"
@@ -118,10 +119,14 @@ export default function ExamParamsPanel() {
               setDraft((d) => ({ ...d, timeLimitMin: e.target.value }))
             }
           />
-          <p className="text-xs text-muted-foreground">Диапазон: 10–60</p>
+          <p className="text-xs text-muted-foreground">
+            {t('examParams.range1060')}
+          </p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="practice-qcount">Число вопросов практики</Label>
+          <Label htmlFor="practice-qcount">
+            {t('examParams.practiceCount')}
+          </Label>
           <Input
             id="practice-qcount"
             type="number"
@@ -136,12 +141,12 @@ export default function ExamParamsPanel() {
             }
           />
           <p className="text-xs text-muted-foreground">
-            Диапазон: 1–30. Если в главе вопросов меньше — берутся все.
+            {t('examParams.rangePractice')}
           </p>
         </div>
         <div>
           <Button onClick={save} disabled={busy || !values}>
-            Сохранить
+            {t('common.save')}
           </Button>
         </div>
       </CardContent>

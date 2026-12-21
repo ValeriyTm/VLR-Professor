@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -18,6 +19,7 @@ export default function DisciplineSelect({
   onSelect: (discipline: string) => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const [disciplines, setDisciplines] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,7 +27,7 @@ export default function DisciplineSelect({
     window.api.db.questions
       .disciplines()
       .then(setDisciplines)
-      .catch(() => toast.error('Не удалось загрузить дисциплины'))
+      .catch(() => toast.error(t('disciplineSelect.loadError')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -34,17 +36,21 @@ export default function DisciplineSelect({
       <Card className="w-full max-w-lg">
         <CardHeader>
           <CardTitle>
-            {mode === 'exam' ? 'Экзамен' : 'Практика'} — выбор дисциплины
+            {mode === 'exam'
+              ? t('disciplineSelect.titleExam')
+              : t('disciplineSelect.titlePractice')}
           </CardTitle>
-          <CardDescription>Выберите дисциплину для теста</CardDescription>
+          <CardDescription>{t('disciplineSelect.desc')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {loading && (
-            <p className="text-sm text-muted-foreground">Загрузка…</p>
+            <p className="text-sm text-muted-foreground">
+              {t('common.loading')}
+            </p>
           )}
           {!loading && disciplines.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              В банке вопросов нет дисциплин — обратитесь к преподавателю
+              {t('disciplineSelect.empty')}
             </p>
           )}
           {disciplines.map((d) => (
@@ -60,7 +66,7 @@ export default function DisciplineSelect({
         </CardContent>
       </Card>
       <Button variant="ghost" onClick={onBack}>
-        ← Назад
+        {t('common.back')}
       </Button>
     </div>
   );

@@ -16,6 +16,8 @@ import { registerIpcHandlers } from './ipc';
 import { createDb } from './db/repo';
 import { SessionStore } from './exam/sessions';
 import { imagesDir, isSafeImageName } from './images';
+import { currentLanguage } from './i18n';
+import { mt } from '../shared/i18n-dicts';
 import type { AppInfo } from '../shared/types';
 
 protocol.registerSchemesAsPrivileged([
@@ -116,11 +118,18 @@ const createWindow = () => {
 };
 
 const XLSX_FILTERS = [{ name: 'Excel', extensions: ['xlsx'] }];
-const IMAGE_FILTERS = [
-  {
-    name: 'Изображения',
-    extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'avif'],
-  },
+const IMAGE_EXTENSIONS = [
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'bmp',
+  'svg',
+  'avif',
+];
+const imageFilters = (lang: 'ru' | 'en') => [
+  { name: mt(lang, 'dialog.imagesFilter'), extensions: IMAGE_EXTENSIONS },
 ];
 
 app.whenReady().then(() => {
@@ -156,6 +165,7 @@ app.whenReady().then(() => {
       imagesPath: appImagesDir,
     },
     openExternal: (url) => void shell.openExternal(url),
+    systemLocale: app.getLocale(),
     window: {
       minimize: () => mainWindow?.minimize(),
       maximize: () => mainWindow?.maximize(),
@@ -187,7 +197,7 @@ app.whenReady().then(() => {
       pickImage: async () => {
         const r = await dialog.showOpenDialog({
           properties: ['openFile'],
-          filters: IMAGE_FILTERS,
+          filters: imageFilters(currentLanguage(db, app.getLocale())),
         });
         return r.canceled ? null : (r.filePaths[0] ?? null);
       },

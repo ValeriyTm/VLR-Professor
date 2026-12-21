@@ -55,6 +55,9 @@ const api: AppApi = {
         ipcRenderer.invoke('db:settings:getUniversityName'),
       setUniversityName: (name) =>
         ipcRenderer.invoke('db:settings:setUniversityName', name),
+      getLanguage: () => ipcRenderer.invoke('db:settings:getLanguage'),
+      setLanguage: (lang) =>
+        ipcRenderer.invoke('db:settings:setLanguage', lang),
     },
     results: {
       add: (input) => ipcRenderer.invoke('db:results:add', input),

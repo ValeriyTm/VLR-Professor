@@ -1,3 +1,5 @@
+import type { Language } from './i18n';
+
 export interface QuestionInput {
   discipline: string;
   chapter: string;
@@ -207,6 +209,8 @@ export interface AppApi {
       ): Promise<GradeThresholds | undefined>;
       getUniversityName(): Promise<string>;
       setUniversityName(name: string): Promise<string>;
+      getLanguage(): Promise<Language>;
+      setLanguage(lang: Language): Promise<Language>;
     };
     results: {
       add(input: ExamResultInput): Promise<number>;

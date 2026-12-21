@@ -14,6 +14,29 @@
   RMDir /r "$APPDATA\VLR Professor\images"
 !macroend
 
+Var VLR_Lang
+
+; Определяет язык пользовательских страниц: 'en' для en-* локалей
+; Windows (LCID заканчивается на «09»: 0409 en-US, 0809 en-GB, …),
+; иначе 'ru'. Вызывается в .onInit (customInit) и перед deinstall-страницей.
+!macro VLR_DetectLang
+  StrCpy $VLR_Lang "ru"
+  ReadRegStr $R0 HKCU "Control Panel\International" "Locale"
+  StrLen $R1 $R0
+  IntOp $R1 $R1 - 2
+  ${If} $R1 >= 0
+    StrCpy $R2 $R0 2 $R1
+    ${If} $R2 == "09"
+      StrCpy $VLR_Lang "en"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+; Вызывается из .onInit установщика (хук installer.nsi).
+!macro customInit
+  !insertmacro VLR_DetectLang
+!macroend
+
 !ifndef BUILD_UNINSTALLER
   Var VLR_WipeData
   Var VLR_ShortcutData
@@ -26,7 +49,11 @@
     !insertmacro MUI_PAGE_INIT
 
     Function vlrWipePagePre
-      !insertmacro MUI_HEADER_TEXT "Настройка установки" "Дополнительные параметры"
+      ${If} $VLR_Lang == "en"
+        !insertmacro MUI_HEADER_TEXT "Installation setup" "Additional options"
+      ${Else}
+        !insertmacro MUI_HEADER_TEXT "Настройка установки" "Дополнительные параметры"
+      ${EndIf}
 
       nsDialogs::Create 1018
       Pop $R0
@@ -34,19 +61,35 @@
         Abort
       ${EndIf}
 
-      ${NSD_CreateLabel} 0 0 100% 36u "Выберите дополнительные параметры установки."
-      Pop $R1
+      ${If} $VLR_Lang == "en"
+        ${NSD_CreateLabel} 0 0 100% 36u "Select additional installation options."
+        Pop $R1
 
-      ${NSD_CreateCheckbox} 0 44u 100% 12u "Создать ярлык на рабочем столе"
-      Pop $VLR_ShortcutCheckbox
-      SendMessage $VLR_ShortcutCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
+        ${NSD_CreateCheckbox} 0 44u 100% 12u "Create a desktop shortcut"
+        Pop $VLR_ShortcutCheckbox
+        SendMessage $VLR_ShortcutCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
 
-      ${NSD_CreateCheckbox} 0 62u 100% 12u "Удалить данные предыдущей установки (база, результаты, изображения, .env)"
-      Pop $VLR_WipeCheckbox
-      SendMessage $VLR_WipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
+        ${NSD_CreateCheckbox} 0 62u 100% 12u "Delete data from previous installation (database, results, images, .env)"
+        Pop $VLR_WipeCheckbox
+        SendMessage $VLR_WipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
 
-      ${NSD_CreateLabel} 0 82u 100% 40u "При удалении данных при первом запуске потребуется заново задать пароль преподавателя."
-      Pop $R2
+        ${NSD_CreateLabel} 0 82u 100% 40u "If you delete the data, you will need to set the teacher password again on first launch."
+        Pop $R2
+      ${Else}
+        ${NSD_CreateLabel} 0 0 100% 36u "Выберите дополнительные параметры установки."
+        Pop $R1
+
+        ${NSD_CreateCheckbox} 0 44u 100% 12u "Создать ярлык на рабочем столе"
+        Pop $VLR_ShortcutCheckbox
+        SendMessage $VLR_ShortcutCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
+
+        ${NSD_CreateCheckbox} 0 62u 100% 12u "Удалить данные предыдущей установки (база, результаты, изображения, .env)"
+        Pop $VLR_WipeCheckbox
+        SendMessage $VLR_WipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
+
+        ${NSD_CreateLabel} 0 82u 100% 40u "При удалении данных при первом запуске потребуется заново задать пароль преподавателя."
+        Pop $R2
+      ${EndIf}
 
       !insertmacro MUI_PAGE_FUNCTION_CUSTOM SHOW
       nsDialogs::Show
@@ -92,7 +135,12 @@
     !insertmacro MUI_PAGE_INIT
 
     Function un.vlrUnWipePagePre
-      !insertmacro MUI_HEADER_TEXT "Данные приложения" "Что сделать с данными VLR Professor"
+      !insertmacro VLR_DetectLang
+      ${If} $VLR_Lang == "en"
+        !insertmacro MUI_HEADER_TEXT "Application data" "What to do with VLR Professor data"
+      ${Else}
+        !insertmacro MUI_HEADER_TEXT "Данные приложения" "Что сделать с данными VLR Professor"
+      ${EndIf}
 
       nsDialogs::Create 1018
       Pop $R0
@@ -100,12 +148,21 @@
         Abort
       ${EndIf}
 
-      ${NSD_CreateLabel} 0 0 100% 42u "Приложение будет удалено. Данные (база вопросов, студентов, результаты тестов, изображения и файл .env) хранятся отдельно в профиле пользователя.$\r$\n$\r$\nЕсли отметить опцию ниже, эти данные также будут удалены безвозвратно."
-      Pop $R1
+      ${If} $VLR_Lang == "en"
+        ${NSD_CreateLabel} 0 0 100% 42u "The application will be uninstalled. Data (question bank, students, test results, images and the .env file) is stored separately in your user profile.$\r$\n$\r$\nIf you check the option below, this data will also be permanently deleted."
+        Pop $R1
 
-      ${NSD_CreateCheckbox} 0 56u 100% 12u "Удалить данные приложения"
-      Pop $VLR_UnWipeCheckbox
-      SendMessage $VLR_UnWipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
+        ${NSD_CreateCheckbox} 0 56u 100% 12u "Delete application data"
+        Pop $VLR_UnWipeCheckbox
+        SendMessage $VLR_UnWipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
+      ${Else}
+        ${NSD_CreateLabel} 0 0 100% 42u "Приложение будет удалено. Данные (база вопросов, студентов, результаты тестов, изображения и файл .env) хранятся отдельно в профиле пользователя.$\r$\n$\r$\nЕсли отметить опцию ниже, эти данные также будут удалены безвозвратно."
+        Pop $R1
+
+        ${NSD_CreateCheckbox} 0 56u 100% 12u "Удалить данные приложения"
+        Pop $VLR_UnWipeCheckbox
+        SendMessage $VLR_UnWipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
+      ${EndIf}
 
       !insertmacro MUI_PAGE_FUNCTION_CUSTOM SHOW
       nsDialogs::Show

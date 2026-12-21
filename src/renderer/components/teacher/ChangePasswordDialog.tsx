@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -18,6 +19,7 @@ export default function ChangePasswordDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [repeat, setRepeat] = useState('');
@@ -32,7 +34,7 @@ export default function ChangePasswordDialog({
   const submit = async () => {
     if (busy) return;
     if (next !== repeat) {
-      toast.error('Новые пароли не совпадают');
+      toast.error(t('changePassword.mismatch'));
       return;
     }
     setBusy(true);
@@ -42,16 +44,16 @@ export default function ChangePasswordDialog({
         next,
       });
       if (res.ok) {
-        toast.success('Пароль изменён');
+        toast.success(t('changePassword.changed'));
         reset();
         onOpenChange(false);
       } else if (res.reason === 'wrong_current') {
-        toast.error('Текущий пароль неверен');
+        toast.error(t('changePassword.wrongCurrent'));
       } else {
-        toast.error('Новый пароль должен быть длиной 3–20 символов');
+        toast.error(t('changePassword.invalidNew'));
       }
     } catch {
-      toast.error('Не удалось сменить пароль');
+      toast.error(t('changePassword.changeError'));
     } finally {
       setBusy(false);
     }
@@ -67,11 +69,11 @@ export default function ChangePasswordDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Смена пароля</DialogTitle>
+          <DialogTitle>{t('changePassword.title')}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cp-current">Текущий пароль</Label>
+            <Label htmlFor="cp-current">{t('changePassword.current')}</Label>
             <Input
               id="cp-current"
               type="password"
@@ -80,7 +82,7 @@ export default function ChangePasswordDialog({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cp-next">Новый пароль</Label>
+            <Label htmlFor="cp-next">{t('changePassword.newPassword')}</Label>
             <Input
               id="cp-next"
               type="password"
@@ -89,7 +91,7 @@ export default function ChangePasswordDialog({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="cp-repeat">Повторите новый пароль</Label>
+            <Label htmlFor="cp-repeat">{t('changePassword.repeatNew')}</Label>
             <Input
               id="cp-repeat"
               type="password"
@@ -101,13 +103,13 @@ export default function ChangePasswordDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Отмена
+            {t('common.cancel')}
           </Button>
           <Button
             onClick={submit}
             disabled={busy || !current || !next || !repeat}
           >
-            Сменить
+            {t('changePassword.change')}
           </Button>
         </DialogFooter>
       </DialogContent>

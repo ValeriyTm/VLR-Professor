@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -31,6 +32,7 @@ export default function TestScreen({
   onFinished: (result: SessionResult) => void;
   onExitLeft: () => void;
 }) {
+  const { t } = useTranslation();
   const isExam = mode === 'exam';
   const questions = session.questions;
   const [index, setIndex] = useState(0);
@@ -64,11 +66,11 @@ export default function TestScreen({
           }));
         onFinished(res);
       } catch {
-        toast.error('Не удалось завершить тест');
+        toast.error(t('test.finishError'));
         finishedRef.current = false;
       }
     },
-    [answers, onFinished, session.sessionId],
+    [answers, onFinished, session.sessionId, t],
   );
 
   // таймер (только экзамен)
@@ -185,7 +187,7 @@ export default function TestScreen({
       // для 'left' результат не показываем — возвращаемся в ЛК
       void res;
     } catch {
-      toast.error('Не удалось завершить попытку');
+      toast.error(t('test.exitError'));
     }
     onExitLeft();
   };
@@ -211,7 +213,7 @@ export default function TestScreen({
           </span>
         </div>
         <Button variant="ghost" size="sm" onClick={() => setExitOpen(true)}>
-          Выйти из {isExam ? 'экзамена' : 'теста'}
+          {isExam ? t('test.exitExam') : t('test.exitTest')}
         </Button>
       </header>
 
@@ -243,7 +245,7 @@ export default function TestScreen({
         {current.image &&
           (brokenImageId === current.id ? (
             <div className="flex h-64 w-full max-w-3xl items-center justify-center rounded-md border border-border text-sm text-muted-foreground">
-              изображение недоступно
+              {t('test.imageUnavailable')}
             </div>
           ) : (
             <div className="flex h-64 w-full max-w-3xl items-center justify-center">
@@ -281,15 +283,12 @@ export default function TestScreen({
 
         <div className="mt-4 flex gap-2">
           {!isLast && (
-            <Button
-              variant="outline"
-              onClick={() => setIndex((i) => i + 1)}
-            >
-              Пропустить
+            <Button variant="outline" onClick={() => setIndex((i) => i + 1)}>
+              {t('test.skip')}
             </Button>
           )}
           <Button onClick={next} disabled={!isLast && !currentAnswer}>
-            {isLast ? 'Завершить' : 'Далее'}
+            {isLast ? t('test.finish') : t('test.next')}
           </Button>
         </div>
       </div>
@@ -297,19 +296,19 @@ export default function TestScreen({
       <Dialog open={exitOpen} onOpenChange={setExitOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Выйти из {isExam ? 'экзамена' : 'теста'}?</DialogTitle>
+            <DialogTitle>
+              {isExam ? t('test.exitTitleExam') : t('test.exitTitleTest')}
+            </DialogTitle>
             <DialogDescription>
-              {isExam
-                ? 'Попытка будет записана со статусом «покинул».'
-                : 'Текущий прогресс будет потерян.'}
+              {isExam ? t('test.exitDescExam') : t('test.exitDescTest')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setExitOpen(false)}>
-              Остаться
+              {t('test.stay')}
             </Button>
             <Button variant="destructive" onClick={confirmExit}>
-              Выйти
+              {t('test.exit')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -318,15 +317,14 @@ export default function TestScreen({
       <Dialog open={unansweredOpen} onOpenChange={setUnansweredOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Не все вопросы отвечены</DialogTitle>
+            <DialogTitle>{t('test.unansweredTitle')}</DialogTitle>
             <DialogDescription>
-              Без ответа осталось вопросов: {unanswered.length}. Завершить
-              тест?
+              {t('test.unansweredDesc', { count: unanswered.length })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setUnansweredOpen(false)}>
-              Вернуться к вопросам
+              {t('test.backToQuestions')}
             </Button>
             <Button
               onClick={() => {
@@ -334,7 +332,7 @@ export default function TestScreen({
                 void finish('completed');
               }}
             >
-              Завершить
+              {t('test.finish')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -343,14 +341,15 @@ export default function TestScreen({
       <Dialog open={warnOpen} onOpenChange={setWarnOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Нарушение правил экзамена</DialogTitle>
+            <DialogTitle>{t('test.violationTitle')}</DialogTitle>
             <DialogDescription>
-              Зафиксирована попытка ухода с экзамена ({warnCount}/3). При
-              третьем нарушении экзамен будет завершён со статусом «списывал».
+              {t('test.violationDesc', { count: warnCount })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button onClick={() => setWarnOpen(false)}>Понятно</Button>
+            <Button onClick={() => setWarnOpen(false)}>
+              {t('test.understood')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

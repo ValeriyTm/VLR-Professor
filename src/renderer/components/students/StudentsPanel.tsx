@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Tabs,
   TabsList,
@@ -11,15 +12,18 @@ import StudentsTemplatePanel from './StudentsTemplatePanel';
 import StatsPanel from './StatsPanel';
 
 export default function StudentsPanel() {
+  const { t } = useTranslation();
   const [refreshKey, setRefreshKey] = useState(0);
 
   return (
     <Tabs defaultValue="list" className="flex flex-col gap-4">
       <TabsList>
-        <TabsTrigger value="list">Список</TabsTrigger>
-        <TabsTrigger value="template">Скачать шаблон</TabsTrigger>
-        <TabsTrigger value="import">Загрузить студентов</TabsTrigger>
-        <TabsTrigger value="stats">Статистика</TabsTrigger>
+        <TabsTrigger value="list">{t('studentsPanel.tabList')}</TabsTrigger>
+        <TabsTrigger value="template">
+          {t('studentsPanel.tabTemplate')}
+        </TabsTrigger>
+        <TabsTrigger value="import">{t('studentsPanel.tabImport')}</TabsTrigger>
+        <TabsTrigger value="stats">{t('studentsPanel.tabStats')}</TabsTrigger>
       </TabsList>
       <TabsContent value="list">
         <StudentsTable

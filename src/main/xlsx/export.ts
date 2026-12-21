@@ -1,4 +1,6 @@
 import writeXlsxFile from 'write-excel-file/node';
+import type { Language } from '../../shared/i18n';
+import { mt, type MainDictKey } from '../../shared/i18n-dicts';
 
 type Cell = string | number | boolean | Date | null;
 
@@ -12,21 +14,24 @@ export async function exportRowsXlsx(
 
 // ---------- форматирование статистики ----------
 
-export const STATUS_LABELS: Record<string, string> = {
-  passed: 'сдан',
-  failed: 'не сдан',
-  left: 'покинул',
-  cheated: 'списывал',
-};
+const KNOWN_STATUSES = ['passed', 'failed', 'left', 'cheated'] as const;
 
-export function statusLabel(status: string): string {
-  return STATUS_LABELS[status] ?? status;
+export function statusLabel(status: string, lang: Language = 'ru'): string {
+  if ((KNOWN_STATUSES as readonly string[]).includes(status)) {
+    return mt(lang, `xlsx.r.status.${status}` as MainDictKey);
+  }
+  return status;
 }
 
-export function formatDateRu(iso: string): string {
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** ru: «дд.мм.гггг чч:мм», en: «YYYY-MM-DD HH:mm» (локальное время). */
+export function formatDate(iso: string, lang: Language = 'ru'): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  const pad = (n: number) => String(n).padStart(2, '0');
+  if (lang === 'en') {
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
@@ -43,7 +48,10 @@ interface StoredQuestion {
   answer: string | null;
 }
 
-export function formatQuestionsReadable(json: string): string {
+export function formatQuestionsReadable(
+  json: string,
+  lang: Language = 'ru',
+): string {
   let data: { questions?: StoredQuestion[] };
   try {
     data = JSON.parse(json);
@@ -52,13 +60,15 @@ export function formatQuestionsReadable(json: string): string {
   }
   const qs = data.questions;
   if (!Array.isArray(qs)) return json;
+  const correctLabel = mt(lang, 'xlsx.r.correctAnswer');
+  const answerLabel = mt(lang, 'xlsx.r.studentAnswer');
   return qs
     .map((q, i) => {
       const lines = [
         `${i + 1}. ${q.text}`,
         ...q.options.map((o) => `${o.key}: ${o.text}${o.correct ? ' ✓' : ''}`),
-        `Правильный ответ: ${q.options.find((o) => o.correct)?.key ?? '—'}`,
-        `Ответ студента: ${q.answer ?? '—'}`,
+        `${correctLabel} ${q.options.find((o) => o.correct)?.key ?? '—'}`,
+        `${answerLabel} ${q.answer ?? '—'}`,
       ];
       return lines.join('\n');
     })

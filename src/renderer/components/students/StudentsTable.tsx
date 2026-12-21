@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -40,6 +41,7 @@ export default function StudentsTable({
   refreshKey: number;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [groups, setGroups] = useState<string[]>([]);
   const [group, setGroup] = useState<string>(ALL);
@@ -68,9 +70,7 @@ export default function StudentsTable({
   }, [refreshKey]);
 
   const editing = editId !== null && draft !== null;
-  const original = editing
-    ? students.find((s) => s.id === editId)
-    : undefined;
+  const original = editing ? students.find((s) => s.id === editId) : undefined;
   const dirty =
     editing &&
     original !== undefined &&
@@ -132,26 +132,26 @@ export default function StudentsTable({
   const save = async () => {
     if (!draft || !editId) return;
     if (!draftValid()) {
-      toast.error('Заполните все поля');
+      toast.error(t('studentsTable.fillAll'));
       return;
     }
     try {
       const res = await window.api.db.students.update(editId, draft);
       if (res === 'duplicate') {
-        toast.error('Студент с таким ФИО и группой уже есть');
+        toast.error(t('studentsTable.duplicate'));
         return;
       }
       if (res === 'not_found') {
-        toast.error('Студент не найден');
+        toast.error(t('studentsTable.notFound'));
         exitEdit();
         onChanged();
         return;
       }
-      toast.success('Студент сохранён');
+      toast.success(t('studentsTable.saved'));
       exitEdit();
       onChanged();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка сохранения');
+      toast.error(e instanceof Error ? e.message : t('common.saveError'));
     }
   };
 
@@ -159,10 +159,10 @@ export default function StudentsTable({
     if (!editId) return;
     try {
       const ok = await window.api.auth.resetStudentPassword(editId);
-      if (ok) toast.success('Пароль сброшен');
-      else toast.error('Не удалось сбросить пароль');
+      if (ok) toast.success(t('studentsTable.passwordReset'));
+      else toast.error(t('studentsTable.passwordResetError'));
     } catch {
-      toast.error('Не удалось сбросить пароль');
+      toast.error(t('studentsTable.passwordResetError'));
     }
   };
 
@@ -172,14 +172,14 @@ export default function StudentsTable({
     try {
       const ok = await window.api.db.students.delete(editId);
       if (ok) {
-        toast.success('Студент удалён');
+        toast.success(t('studentsTable.deleted'));
         exitEdit();
         onChanged();
       } else {
-        toast.error('Не удалось удалить студента');
+        toast.error(t('studentsTable.deleteError'));
       }
     } catch {
-      toast.error('Не удалось удалить студента');
+      toast.error(t('studentsTable.deleteError'));
     } finally {
       setBusy(false);
       setConfirm(null);
@@ -194,22 +194,26 @@ export default function StudentsTable({
         path,
         group === ALL ? undefined : group,
       );
-      toast.success(`Экспортировано студентов: ${count}`);
+      toast.success(t('studentsTable.exportDone', { count }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка экспорта');
+      toast.error(
+        e instanceof Error ? e.message : t('studentsTable.exportError'),
+      );
     }
   };
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-sm text-muted-foreground">Группа:</span>
+        <span className="text-sm text-muted-foreground">
+          {t('studentsTable.groupLabel')}
+        </span>
         <Select value={group} onValueChange={setGroup}>
           <SelectTrigger className="w-56">
-            <SelectValue placeholder="Все группы" />
+            <SelectValue placeholder={t('common.allGroups')} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={ALL}>Все группы</SelectItem>
+            <SelectItem value={ALL}>{t('common.allGroups')}</SelectItem>
             {groups.map((g) => (
               <SelectItem key={g} value={g}>
                 {g}
@@ -218,7 +222,7 @@ export default function StudentsTable({
           </SelectContent>
         </Select>
         <span className="text-sm text-muted-foreground">
-          {filtered.length} студентов
+          {t('common.studentsCount', { count: filtered.length })}
         </span>
         <Button
           variant="outline"
@@ -226,25 +230,25 @@ export default function StudentsTable({
           onClick={exportXlsx}
           disabled={loading}
         >
-          Экспорт в xlsx
+          {t('common.exportXlsx')}
         </Button>
         {editing && (
           <div className="ml-auto flex items-center gap-2">
             <Button size="sm" onClick={save}>
-              Сохранить
+              {t('common.save')}
             </Button>
             <Button size="sm" variant="outline" onClick={requestCancel}>
-              Отмена
+              {t('common.cancel')}
             </Button>
             <Button size="sm" variant="outline" onClick={resetPassword}>
-              Сбросить пароль
+              {t('studentsTable.resetPassword')}
             </Button>
             <Button
               size="sm"
               variant="destructive"
               onClick={() => setConfirm('delete')}
             >
-              Удалить
+              {t('common.delete')}
             </Button>
           </div>
         )}
@@ -254,9 +258,13 @@ export default function StudentsTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[4%]">№</TableHead>
-              <TableHead>ФИО</TableHead>
-              <TableHead className="w-48">Группа</TableHead>
+              <TableHead className="w-[4%]">
+                {t('studentsTable.colNo')}
+              </TableHead>
+              <TableHead>{t('studentsTable.colFio')}</TableHead>
+              <TableHead className="w-48">
+                {t('studentsTable.colGroup')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -266,7 +274,7 @@ export default function StudentsTable({
                   colSpan={3}
                   className="text-center text-muted-foreground"
                 >
-                  Загрузка…
+                  {t('common.loading')}
                 </TableCell>
               </TableRow>
             )}
@@ -277,8 +285,8 @@ export default function StudentsTable({
                   className="text-center text-muted-foreground"
                 >
                   {students.length === 0
-                    ? 'Список пуст — загрузите xlsx-файл'
-                    : 'Нет студентов в выбранной группе'}
+                    ? t('studentsTable.empty')
+                    : t('studentsTable.emptyGroup')}
                 </TableCell>
               </TableRow>
             )}
@@ -289,13 +297,11 @@ export default function StudentsTable({
                   <TableRow key={s.id}>
                     <TableCell>
                       {isEditing ? (
-                        <span className="text-muted-foreground">
-                          {idx + 1}
-                        </span>
+                        <span className="text-muted-foreground">{idx + 1}</span>
                       ) : (
                         <button
                           type="button"
-                          title="Редактировать"
+                          title={t('common.edit')}
                           className="cursor-pointer text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                           onClick={() => startEdit(s)}
                         >
@@ -309,7 +315,7 @@ export default function StudentsTable({
                           <div className="flex flex-wrap gap-1">
                             <Input
                               className="w-36"
-                              placeholder="Фамилия"
+                              placeholder={t('studentsTable.surname')}
                               value={draft.surname}
                               onChange={(e) =>
                                 setField('surname', e.target.value)
@@ -317,15 +323,13 @@ export default function StudentsTable({
                             />
                             <Input
                               className="w-28"
-                              placeholder="Имя"
+                              placeholder={t('studentsTable.name')}
                               value={draft.name}
-                              onChange={(e) =>
-                                setField('name', e.target.value)
-                              }
+                              onChange={(e) => setField('name', e.target.value)}
                             />
                             <Input
                               className="w-36"
-                              placeholder="Отчество"
+                              placeholder={t('studentsTable.patronymic')}
                               value={draft.patronymic}
                               onChange={(e) =>
                                 setField('patronymic', e.target.value)
@@ -369,17 +373,27 @@ export default function StudentsTable({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {confirm === 'delete' ? 'Удалить студента?' : 'Отменить изменения?'}
+              {confirm === 'delete'
+                ? t('studentsTable.confirmDeleteTitle')
+                : t('studentsTable.confirmCancelTitle')}
             </DialogTitle>
           </DialogHeader>
           <DialogDescription>
             {confirm === 'delete'
-              ? `${draft ? fullName({ surname: draft.surname, name: draft.name, patronymic: draft.patronymic }) : ''} будет удалён из списка. Результаты его экзаменов сохранятся в статистике.`
-              : 'Есть несохранённые изменения. Отменить редактирование?'}
+              ? t('studentsTable.confirmDeleteText', {
+                  name: draft
+                    ? fullName({
+                        surname: draft.surname,
+                        name: draft.name,
+                        patronymic: draft.patronymic,
+                      })
+                    : '',
+                })
+              : t('studentsTable.confirmCancelText')}
           </DialogDescription>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setConfirm(null)}>
-              Назад
+              {t('questionsTable.back')}
             </Button>
             <Button
               variant={confirm === 'delete' ? 'destructive' : 'default'}
@@ -393,7 +407,7 @@ export default function StudentsTable({
               }}
               disabled={busy}
             >
-              {confirm === 'delete' ? 'Удалить' : 'Отменить'}
+              {confirm === 'delete' ? t('common.delete') : t('common.cancel')}
             </Button>
           </DialogFooter>
         </DialogContent>

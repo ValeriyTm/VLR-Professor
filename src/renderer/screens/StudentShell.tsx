@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -45,6 +46,7 @@ export default function StudentShell({
   student: StudentRecord;
   onLogout: () => void;
 }) {
+  const { t } = useTranslation();
   const [view, setView] = useState<View>('cabinet');
   const [mode, setMode] = useState<'exam' | 'practice'>('exam');
   const [session, setSession] = useState<ExamSessionInfo | null>(null);
@@ -63,7 +65,7 @@ export default function StudentShell({
       const s = await window.api.exam.createPractice(discipline, chapter);
       startTest(s, 'practice');
     } catch {
-      toast.error('Не удалось начать практику');
+      toast.error(t('studentShell.practiceStartError'));
     }
   };
 
@@ -74,7 +76,7 @@ export default function StudentShell({
       setExamStep('ready');
       setView('cabinet');
     } catch {
-      toast.error('Не удалось начать экзамен');
+      toast.error(t('studentShell.examStartError'));
     }
   };
 
@@ -167,7 +169,7 @@ export default function StudentShell({
     <div className="flex h-full w-full flex-col items-center justify-center gap-8">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Личный кабинет</CardTitle>
+          <CardTitle>{t('studentShell.cabinet')}</CardTitle>
           <CardDescription>{fio(student)}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -181,13 +183,10 @@ export default function StudentShell({
                   setView('discipline');
                 }}
               >
-                Практика
+                {t('studentShell.practice')}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>
-              В режиме практики нет ограничения по времени, а результат нигде не
-              сохраняется
-            </TooltipContent>
+            <TooltipContent>{t('studentShell.practiceTip')}</TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -200,16 +199,13 @@ export default function StudentShell({
                   setView('discipline');
                 }}
               >
-                Экзамен
+                {t('studentShell.exam')}
               </Button>
             </TooltipTrigger>
-            <TooltipContent>
-              В режиме экзамена ограниченное время, а результат сохраняется в
-              статистике
-            </TooltipContent>
+            <TooltipContent>{t('studentShell.examTip')}</TooltipContent>
           </Tooltip>
           <Button variant="ghost" onClick={onLogout}>
-            Выйти из аккаунта
+            {t('studentShell.logout')}
           </Button>
         </CardContent>
       </Card>
@@ -222,18 +218,18 @@ export default function StudentShell({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Готовы к экзамену?</DialogTitle>
+            <DialogTitle>{t('studentShell.examReadyTitle')}</DialogTitle>
             <DialogDescription>
-              После начала экзамена включится полноэкранный режим и таймер.
-              Попытки свернуть или закрыть окно считаются нарушением: три
-              нарушения — автоматическое завершение со статусом «списывал».
+              {t('studentShell.examReadyDesc')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => void cancelExam()}>
-              Отмена
+              {t('common.cancel')}
             </Button>
-            <Button onClick={confirmExamStart}>Начать экзамен</Button>
+            <Button onClick={confirmExamStart}>
+              {t('studentShell.startExam')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -246,17 +242,18 @@ export default function StudentShell({
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Мало вопросов в банке</DialogTitle>
+            <DialogTitle>{t('studentShell.insufficientTitle')}</DialogTitle>
             <DialogDescription>
-              В банке вопросов меньше, чем задано для экзамена — вы получите все
-              имеющиеся. Всё равно продолжить?
+              {t('studentShell.insufficientDesc')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => void cancelExam()}>
-              Отмена
+              {t('common.cancel')}
             </Button>
-            <Button onClick={confirmInsufficient}>Всё равно продолжить</Button>
+            <Button onClick={confirmInsufficient}>
+              {t('studentShell.continueAnyway')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

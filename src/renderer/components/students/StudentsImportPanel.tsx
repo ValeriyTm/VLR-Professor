@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -15,6 +16,7 @@ export default function StudentsImportPanel({
 }: {
   onImported: () => void;
 }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
@@ -26,22 +28,27 @@ export default function StudentsImportPanel({
       if (!path) return;
       const res = await window.api.students.importFile(path);
       toast.success(
-        `Добавлено: ${res.added}, дубликатов пропущено: ${res.duplicates}`,
+        t('studentsImport.addedDuplicates', {
+          added: res.added,
+          duplicates: res.duplicates,
+        }),
       );
       if (res.skipped.length > 0) {
         const shown = res.skipped
           .slice(0, 5)
-          .map((s) => `стр. ${s.row}: ${s.reason}`)
+          .map((s) => t('common.rowReason', { row: s.row, reason: s.reason }))
           .join('; ');
         const more =
-          res.skipped.length > 5 ? ` … и ещё ${res.skipped.length - 5}` : '';
-        toast.warning(`Пропущено строк: ${res.skipped.length}`, {
+          res.skipped.length > 5
+            ? t('common.moreRows', { count: res.skipped.length - 5 })
+            : '';
+        toast.warning(t('common.skippedRows', { count: res.skipped.length }), {
           description: shown + more,
         });
       }
       onImported();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка загрузки файла');
+      toast.error(e instanceof Error ? e.message : t('common.fileLoadError'));
     } finally {
       setBusy(false);
     }
@@ -50,18 +57,15 @@ export default function StudentsImportPanel({
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle>Загрузка списка студентов</CardTitle>
-        <CardDescription>
-          Выберите xlsx-файл с колонками: Группа, Фамилия, Имя, Отчество. Новые
-          записи добавляются, дубликаты (ФИО+группа) пропускаются.
-        </CardDescription>
+        <CardTitle>{t('studentsImport.title')}</CardTitle>
+        <CardDescription>{t('studentsImport.desc')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-wrap gap-2">
         <Button onClick={pickAndImport} disabled={busy}>
-          {busy ? 'Загрузка…' : 'Выбрать файл и загрузить'}
+          {busy ? t('common.loading') : t('studentsImport.pickFile')}
         </Button>
         <Button variant="outline" onClick={() => setCreateOpen(true)}>
-          Вручную создать студента
+          {t('studentsImport.createManually')}
         </Button>
       </CardContent>
 

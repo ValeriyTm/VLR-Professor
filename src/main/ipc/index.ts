@@ -29,11 +29,7 @@ import {
   listAllExamResults,
   type Db,
 } from '../db/repo';
-import {
-  examSettingsSchema,
-  gradeThresholdsSchema,
-  universityNameSchema,
-} from '../db/repo';
+import { examSettingsSchema, universityNameSchema } from '../db/repo';
 import {
   hashPassword,
   verifyPassword,
@@ -56,9 +52,13 @@ import { importStatsFile } from '../xlsx/results-merge';
 import {
   exportRowsXlsx,
   statusLabel,
-  formatDateRu,
+  formatDate,
   formatQuestionsReadable,
 } from '../xlsx/export';
+import { STATS_XLSX_HEADERS } from '../../shared/i18n-dicts';
+import { LANGUAGE_SETTING_KEY, resolveLanguage } from '../../shared/i18n';
+import { getAppSetting, setAppSetting } from '../db/repo';
+import { currentLanguage } from '../i18n';
 import { SessionStore } from '../exam/sessions';
 import { z } from 'zod';
 import type { AppInfo, AppPaths } from '../../shared/types';
@@ -94,6 +94,8 @@ export interface IpcDeps {
   imagesDir?: string;
   paths?: AppPaths;
   openExternal?: (url: string) => void;
+  /** Локаль ОС для детекта языка при первом запуске. */
+  systemLocale?: string;
 }
 
 const studentPasswordSchema = z.object({
@@ -191,12 +193,20 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
   );
   ipc.handle('db:settings:getThresholds', () => getGradeThresholds(db));
   ipc.handle('db:settings:setThresholds', (_e, input: unknown) =>
-    setGradeThresholds(db, gradeThresholdsSchema.parse(input)),
+    setGradeThresholds(db, input, currentLanguage(db, deps.systemLocale)),
   );
   ipc.handle('db:settings:getUniversityName', () => getUniversityName(db));
   ipc.handle('db:settings:setUniversityName', (_e, input: unknown) =>
     setUniversityName(db, universityNameSchema.parse(input)),
   );
+  ipc.handle('db:settings:getLanguage', () =>
+    resolveLanguage(getAppSetting(db, LANGUAGE_SETTING_KEY), deps.systemLocale),
+  );
+  ipc.handle('db:settings:setLanguage', (_e, input: unknown) => {
+    const lang = z.enum(['ru', 'en']).parse(input);
+    setAppSetting(db, LANGUAGE_SETTING_KEY, lang);
+    return lang;
+  });
 
   // results
   ipc.handle('db:results:add', (_e, input: unknown) =>
@@ -230,35 +240,52 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
             ? undefined
             : String(sourceImagesDir),
         imagesDir: deps.imagesDir,
+        lang: currentLanguage(db, deps.systemLocale),
       }),
   );
   ipc.handle('questions:downloadTemplate', (_e, path: string) =>
-    writeQuestionsTemplate(String(path)),
+    writeQuestionsTemplate(
+      String(path),
+      currentLanguage(db, deps.systemLocale),
+    ),
   );
   ipc.handle(
     'questions:exportXlsx',
     async (_e, path: string, chapter?: string, discipline?: string) => {
       const rows = listQuestions(db, { chapter, discipline });
-      await writeQuestionsSheet(String(path), rows);
+      await writeQuestionsSheet(
+        String(path),
+        rows,
+        currentLanguage(db, deps.systemLocale),
+      );
       return rows.length;
     },
   );
   ipc.handle('students:importFile', (_e, path: string) =>
-    importStudentsFile(String(path), db),
+    importStudentsFile(
+      String(path),
+      db,
+      currentLanguage(db, deps.systemLocale),
+    ),
   );
   ipc.handle('students:downloadTemplate', (_e, path: string) =>
-    writeStudentsTemplate(String(path)),
+    writeStudentsTemplate(String(path), currentLanguage(db, deps.systemLocale)),
   );
   ipc.handle(
     'students:exportXlsx',
     async (_e, path: string, group?: string) => {
       const all = listStudents(db);
       const rows = group ? all.filter((s) => s.groupName === group) : all;
-      await writeStudentsSheet(String(path), rows);
+      await writeStudentsSheet(
+        String(path),
+        rows,
+        currentLanguage(db, deps.systemLocale),
+      );
       return rows.length;
     },
   );
   ipc.handle('results:exportXlsx', async (_e, path: string) => {
+    const lang = currentLanguage(db, deps.systemLocale);
     const rows = listAllExamResults(db).map((r) => [
       r.id,
       r.studentId,
@@ -269,33 +296,15 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
       r.patronymic,
       r.score,
       r.grade,
-      statusLabel(r.status),
-      formatQuestionsReadable(r.questionsJson),
+      statusLabel(r.status, lang),
+      formatQuestionsReadable(r.questionsJson, lang),
       r.questionsJson,
-      formatDateRu(r.createdAt),
+      formatDate(r.createdAt, lang),
     ]);
-    await exportRowsXlsx(
-      String(path),
-      [
-        'ID',
-        'ID студента',
-        'Группа',
-        'Дисциплина',
-        'Фамилия',
-        'Имя',
-        'Отчество',
-        'Баллы (%)',
-        'Оценка',
-        'Статус',
-        'Вопросы',
-        'Вопросы (JSON)',
-        'Дата',
-      ],
-      rows,
-    );
+    await exportRowsXlsx(String(path), [...STATS_XLSX_HEADERS[lang]], rows);
   });
   ipc.handle('results:importXlsx', (_e, path: string) =>
-    importStatsFile(String(path), db),
+    importStatsFile(String(path), db, currentLanguage(db, deps.systemLocale)),
   );
 
   // auth

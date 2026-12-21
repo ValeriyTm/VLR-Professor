@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -10,6 +11,7 @@ import {
 } from '@/renderer/components/ui/card';
 
 export default function TemplatePanel() {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
 
   const download = async () => {
@@ -19,9 +21,9 @@ export default function TemplatePanel() {
       const path = await window.api.files.saveXlsx('questions-template.xlsx');
       if (!path) return;
       await window.api.questions.downloadTemplate(path);
-      toast.success('Шаблон сохранён');
+      toast.success(t('questionsTemplate.saved'));
     } catch {
-      toast.error('Не удалось сохранить шаблон');
+      toast.error(t('questionsTemplate.saveError'));
     } finally {
       setBusy(false);
     }
@@ -30,15 +32,12 @@ export default function TemplatePanel() {
   return (
     <Card className="max-w-xl">
       <CardHeader>
-        <CardTitle>Шаблон файла вопросов</CardTitle>
-        <CardDescription>
-          xlsx-файл с заголовками колонок: Глава, Вопрос, A, B, C, D, Правильный
-          ответ (1–4).
-        </CardDescription>
+        <CardTitle>{t('questionsTemplate.title')}</CardTitle>
+        <CardDescription>{t('questionsTemplate.desc')}</CardDescription>
       </CardHeader>
       <CardContent>
         <Button onClick={download} disabled={busy}>
-          {busy ? 'Сохранение…' : 'Скачать шаблон'}
+          {busy ? t('common.saving') : t('questionsTemplate.download')}
         </Button>
       </CardContent>
     </Card>

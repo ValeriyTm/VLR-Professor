@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/renderer/components/ui/button';
 import { Input } from '@/renderer/components/ui/input';
 import { Label } from '@/renderer/components/ui/label';
@@ -22,6 +23,7 @@ export default function TeacherLogin({
   onLogin: () => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>('loading');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -52,7 +54,7 @@ export default function TeacherLogin({
       if (ok) {
         onLogin();
       } else {
-        setError('Неверный пароль');
+        setError(t('teacherLogin.wrongPassword'));
         setPassword('');
       }
     } finally {
@@ -63,7 +65,7 @@ export default function TeacherLogin({
   const submitSetup = async () => {
     if (busy || !password || !confirm) return;
     if (password !== confirm) {
-      setError('Пароли не совпадают');
+      setError(t('teacherLogin.passwordsMismatch'));
       return;
     }
     setBusy(true);
@@ -73,13 +75,13 @@ export default function TeacherLogin({
         password,
       });
       if (res.status === 'ok') {
-        toast.success('Пароль установлен');
+        toast.success(t('teacherLogin.passwordSet'));
         setMasterPassword(res.masterPassword);
         setOkCountdown(10);
         setPassword('');
         setConfirm('');
       } else {
-        setError('Пароль должен быть длиной 3–20 символов');
+        setError(t('teacherLogin.passwordLength'));
       }
     } finally {
       setBusy(false);
@@ -92,10 +94,12 @@ export default function TeacherLogin({
       {mode === 'loading' ? null : mode === 'setup' ? (
         <>
           <h2 className="text-2xl font-semibold">
-            Создайте пароль преподавателя
+            {t('teacherLogin.setupTitle')}
           </h2>
           <div className="flex w-80 flex-col gap-2">
-            <Label htmlFor="teacher-new-password">Пароль</Label>
+            <Label htmlFor="teacher-new-password">
+              {t('teacherLogin.password')}
+            </Label>
             <Input
               id="teacher-new-password"
               type="password"
@@ -109,7 +113,9 @@ export default function TeacherLogin({
               }}
               onKeyDown={(e) => e.key === 'Enter' && submitSetup()}
             />
-            <Label htmlFor="teacher-confirm-password">Повторите пароль</Label>
+            <Label htmlFor="teacher-confirm-password">
+              {t('teacherLogin.repeatPassword')}
+            </Label>
             <Input
               id="teacher-confirm-password"
               type="password"
@@ -129,18 +135,22 @@ export default function TeacherLogin({
               onClick={submitSetup}
               disabled={busy || !password || !confirm}
             >
-              Сохранить
+              {t('common.save')}
             </Button>
             <Button variant="ghost" onClick={onBack}>
-              ← Назад
+              {t('common.back')}
             </Button>
           </div>
         </>
       ) : (
         <>
-          <h2 className="text-2xl font-semibold">Вход для преподавателя</h2>
+          <h2 className="text-2xl font-semibold">
+            {t('teacherLogin.loginTitle')}
+          </h2>
           <div className="flex w-80 flex-col gap-2">
-            <Label htmlFor="teacher-password">Пароль</Label>
+            <Label htmlFor="teacher-password">
+              {t('teacherLogin.password')}
+            </Label>
             <Input
               id="teacher-password"
               type="password"
@@ -158,10 +168,10 @@ export default function TeacherLogin({
           </div>
           <div className="flex gap-3">
             <Button onClick={submitLogin} disabled={busy || !password}>
-              Войти
+              {t('teacherLogin.login')}
             </Button>
             <Button variant="ghost" onClick={onBack}>
-              ← Назад
+              {t('common.back')}
             </Button>
           </div>
         </>
@@ -178,13 +188,9 @@ export default function TeacherLogin({
       >
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>Мастер-пароль</DialogTitle>
+            <DialogTitle>{t('teacherLogin.masterTitle')}</DialogTitle>
             <DialogDescription>
-              Вы сейчас задали пароль, которым будете всегда пользоваться
-              для входа. Для вас был также сгенерирован резервный пароль,
-              по которому также можно будет войти в систему. Этот пароль
-              нельзя изменить и вам следует записать его, т.к. он больше
-              никогда не будет показан.
+              {t('teacherLogin.masterDesc')}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-md border border-border bg-muted px-4 py-3 text-center font-mono text-xl tracking-widest select-all">
@@ -198,7 +204,9 @@ export default function TeacherLogin({
                 setMode('login');
               }}
             >
-              {okCountdown > 0 ? `ОК (${okCountdown})` : 'ОК'}
+              {okCountdown > 0
+                ? `${t('teacherLogin.ok')} (${okCountdown})`
+                : t('teacherLogin.ok')}
             </Button>
           </DialogFooter>
         </DialogContent>

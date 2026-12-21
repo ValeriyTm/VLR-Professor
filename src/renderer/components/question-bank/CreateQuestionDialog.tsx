@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -44,6 +45,7 @@ export default function CreateQuestionDialog({
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
 }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState(emptyForm);
   const [disciplines, setDisciplines] = useState<string[]>([]);
   const [chapters, setChapters] = useState<string[]>([]);
@@ -78,13 +80,13 @@ export default function CreateQuestionDialog({
   ) => setForm((f) => ({ ...f, [key]: value }));
 
   const missingField = (): string | null => {
-    if (form.discipline.trim() === '') return 'Дисциплина';
-    if (form.chapter.trim() === '') return 'Глава';
-    if (form.text.trim() === '') return 'Вопрос';
-    if (form.optionA.trim() === '') return 'Вариант A';
-    if (form.optionB.trim() === '') return 'Вариант B';
-    if (form.optionC.trim() === '') return 'Вариант C';
-    if (form.optionD.trim() === '') return 'Вариант D';
+    if (form.discipline.trim() === '') return t('questionsTable.colDiscipline');
+    if (form.chapter.trim() === '') return t('questionsTable.colChapter');
+    if (form.text.trim() === '') return t('questionsTable.colQuestion');
+    if (form.optionA.trim() === '') return t('createQuestion.optionA');
+    if (form.optionB.trim() === '') return t('createQuestion.optionB');
+    if (form.optionC.trim() === '') return t('createQuestion.optionC');
+    if (form.optionD.trim() === '') return t('createQuestion.optionD');
     return null;
   };
 
@@ -96,7 +98,7 @@ export default function CreateQuestionDialog({
   const submit = async () => {
     const missing = missingField();
     if (missing) {
-      toast.error(`Заполните поле «${missing}»`);
+      toast.error(t('createQuestion.fillField', { field: missing }));
       return;
     }
     setBusy(true);
@@ -114,11 +116,11 @@ export default function CreateQuestionDialog({
         correctAnswer: form.correctAnswer,
       };
       await window.api.db.questions.create(input);
-      toast.success('Вопрос создан');
+      toast.success(t('createQuestion.created'));
       onOpenChange(false);
       onCreated();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка создания');
+      toast.error(e instanceof Error ? e.message : t('common.createError'));
     } finally {
       setBusy(false);
     }
@@ -148,39 +150,39 @@ export default function CreateQuestionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Новый вопрос</DialogTitle>
-          <DialogDescription>
-            Заполните поля вопроса. Дисциплина и глава могут быть новыми
-            или выбранными из существующих.
-          </DialogDescription>
+          <DialogTitle>{t('createQuestion.title')}</DialogTitle>
+          <DialogDescription>{t('createQuestion.desc')}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {field('Дисциплина', 'discipline', 'q-disciplines')}
+          {field(t('createQuestion.discipline'), 'discipline', 'q-disciplines')}
           <datalist id="q-disciplines">
             {disciplines.map((d) => (
               <option key={d} value={d} />
             ))}
           </datalist>
-          {field('Глава', 'chapter', 'q-chapters')}
+          {field(t('createQuestion.chapter'), 'chapter', 'q-chapters')}
           <datalist id="q-chapters">
             {chapters.map((c) => (
               <option key={c} value={c} />
             ))}
           </datalist>
           <div className="sm:col-span-2">
-            {field('Вопрос', 'text')}
+            {field(t('createQuestion.question'), 'text')}
           </div>
-          {field('Примечание', 'note')}
-          {field('Изображение', 'image', undefined, (
+          {field(t('createQuestion.note'), 'note')}
+          {field(
+            t('createQuestion.image'),
+            'image',
+            undefined,
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={pickImage}
             >
-              Файл…
-            </Button>
-          ))}
+              {t('createQuestion.file')}
+            </Button>,
+          )}
           {(['optionA', 'optionB', 'optionC', 'optionD'] as const).map(
             (key, i) => (
               <div key={key} className="flex flex-col gap-1">
@@ -194,7 +196,7 @@ export default function CreateQuestionDialog({
             ),
           )}
           <div className="flex flex-col gap-1">
-            <Label>Правильный ответ</Label>
+            <Label>{t('createQuestion.correctAnswer')}</Label>
             <Select
               value={String(form.correctAnswer)}
               onValueChange={(v) => set('correctAnswer', Number(v))}
@@ -214,10 +216,10 @@ export default function CreateQuestionDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Отмена
+            {t('common.cancel')}
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {busy ? 'Сохранение…' : 'Создать'}
+            {busy ? t('common.saving') : t('common.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

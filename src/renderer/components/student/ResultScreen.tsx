@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { SessionResult } from '@/shared/types';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -8,13 +9,6 @@ import {
   CardTitle,
 } from '@/renderer/components/ui/card';
 
-const STATUS_LABELS: Record<SessionResult['status'], string> = {
-  passed: 'Экзамен сдан',
-  failed: 'Экзамен не сдан',
-  left: 'Экзамен покинут',
-  cheated: 'Списывание зафиксировано',
-};
-
 export default function ResultScreen({
   result,
   mode,
@@ -24,30 +18,40 @@ export default function ResultScreen({
   mode: 'exam' | 'practice';
   onDone: () => void;
 }) {
+  const { t } = useTranslation();
+  const statusLabel = {
+    passed: t('result.passed'),
+    failed: t('result.failed'),
+    left: t('result.left'),
+    cheated: t('result.cheated'),
+  }[result.status];
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-6">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>
-            {mode === 'exam'
-              ? STATUS_LABELS[result.status]
-              : 'Результат практики'}
+            {mode === 'exam' ? statusLabel : t('result.practice')}
           </CardTitle>
           <CardDescription>
-            Верных ответов: {result.correct} из {result.total}
+            {t('result.correctCount', {
+              correct: result.correct,
+              total: result.total,
+            })}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2 text-center text-lg">
           <p>
-            Процент: <span className="font-semibold">{result.percent}%</span>
+            {t('result.percent')}{' '}
+            <span className="font-semibold">{result.percent}%</span>
           </p>
           {result.grade && (
             <p>
-              Оценка: <span className="font-semibold">{result.grade}</span>
+              {t('result.grade')}{' '}
+              <span className="font-semibold">{result.grade}</span>
             </p>
           )}
           <div className="pt-4">
-            <Button onClick={onDone}>Выйти</Button>
+            <Button onClick={onDone}>{t('result.exit')}</Button>
           </div>
         </CardContent>
       </Card>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import { Input } from '@/renderer/components/ui/input';
@@ -30,6 +31,7 @@ export default function StudentLogin({
   onLogin: (student: StudentRecord) => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const [students, setStudents] = useState<StudentRecord[]>([]);
   const [group, setGroup] = useState('');
   const [studentId, setStudentId] = useState('');
@@ -41,7 +43,7 @@ export default function StudentLogin({
     window.api.db.students
       .list()
       .then(setStudents)
-      .catch(() => toast.error('Не удалось загрузить список студентов'));
+      .catch(() => toast.error(t('studentLogin.loadError')));
   }, []);
 
   const groups = useMemo(
@@ -73,7 +75,7 @@ export default function StudentLogin({
           password,
         );
         if (!ok) {
-          setError('Пароль — от 3 до 20 символов (латиница и цифры)');
+          setError(t('studentLogin.passwordLengthError'));
           return;
         }
         onLogin({ ...student, passwordHash: 'set' });
@@ -95,10 +97,10 @@ export default function StudentLogin({
         setPassword('');
         setError('');
       } else {
-        setError('Неверный пароль');
+        setError(t('studentLogin.wrongPassword'));
       }
     } catch {
-      setError('Ошибка входа');
+      setError(t('studentLogin.loginError'));
     } finally {
       setBusy(false);
     }
@@ -108,12 +110,12 @@ export default function StudentLogin({
     <div className="flex h-full w-full flex-col items-center justify-center gap-6">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Вход студента</CardTitle>
-          <CardDescription>Выберите группу, затем свою фамилию</CardDescription>
+          <CardTitle>{t('studentLogin.title')}</CardTitle>
+          <CardDescription>{t('studentLogin.desc')}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <Label>Группа</Label>
+            <Label>{t('studentLogin.group')}</Label>
             <Select
               value={group}
               onValueChange={(v) => {
@@ -124,7 +126,7 @@ export default function StudentLogin({
               }}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Выберите группу" />
+                <SelectValue placeholder={t('studentLogin.selectGroup')} />
               </SelectTrigger>
               <SelectContent>
                 {groups.map((g) => (
@@ -136,7 +138,7 @@ export default function StudentLogin({
             </Select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label>Студент</Label>
+            <Label>{t('studentLogin.student')}</Label>
             <Select
               value={studentId}
               onValueChange={(v) => {
@@ -147,7 +149,7 @@ export default function StudentLogin({
               disabled={!group}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Выберите студента" />
+                <SelectValue placeholder={t('studentLogin.selectStudent')} />
               </SelectTrigger>
               <SelectContent>
                 {groupStudents.map((s) => (
@@ -164,8 +166,8 @@ export default function StudentLogin({
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="student-password">
                   {needsSetPassword
-                    ? 'Придумайте пароль (3–20 символов, латиница и цифры)'
-                    : 'Введите ваш пароль'}
+                    ? t('studentLogin.setPasswordLabel')
+                    : t('studentLogin.enterPasswordLabel')}
                 </Label>
                 <Input
                   id="student-password"
@@ -185,22 +187,26 @@ export default function StudentLogin({
                 {error && <p className="text-sm text-destructive">{error}</p>}
               </div>
               <Button onClick={submit} disabled={busy || !password}>
-                {needsSetPassword ? 'Установить пароль' : 'Войти'}
+                {needsSetPassword
+                  ? t('studentLogin.setPassword')
+                  : t('studentLogin.login')}
               </Button>
             </>
           )}
           {!student && (
             <p className="text-sm text-muted-foreground">
-              {group ? 'Выберите себя из списка' : 'Сначала выберите группу'}
+              {group
+                ? t('studentLogin.selectYourself')
+                : t('studentLogin.selectGroupFirst')}
             </p>
           )}
           <Button variant="ghost" size="sm" onClick={reset}>
-            Сменить выбор
+            {t('studentLogin.changeSelection')}
           </Button>
         </CardContent>
       </Card>
       <Button variant="ghost" onClick={onBack}>
-        ← В главное меню
+        {t('common.backToMenu')}
       </Button>
     </div>
   );

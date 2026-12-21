@@ -1,24 +1,76 @@
 import writeXlsxFile from 'write-excel-file/node';
 import type { QuestionInput } from '../db/repo';
+import type { Language } from '../../shared/i18n';
+import { QUESTION_XLSX_HEADERS, mt } from '../../shared/i18n-dicts';
 
-export const QUESTIONS_HEADER = [
-  'Дисциплина',
-  'Глава',
-  'Вопрос',
-  'A',
-  'B',
-  'C',
-  'D',
-  'Правильный ответ',
-  'Примечание',
-  'Изображение',
-] as const;
+/** Русские заголовки — обратная совместимость для существующих тестов/кода. */
+export const QUESTIONS_HEADER = QUESTION_XLSX_HEADERS.ru;
 
-// «Примечание» и «Изображение» — опциональные колонки
-const OPTIONAL_HEADER = ['Примечание', 'Изображение'];
-const REQUIRED_HEADER = QUESTIONS_HEADER.filter(
-  (h) => !OPTIONAL_HEADER.includes(h),
-);
+type CanonicalCol =
+  | 'discipline'
+  | 'chapter'
+  | 'text'
+  | 'optionA'
+  | 'optionB'
+  | 'optionC'
+  | 'optionD'
+  | 'correctAnswer'
+  | 'note'
+  | 'image';
+
+// Каноническое имя колонки → отображаемое имя в каждом языке
+// (для сообщений об отсутствующих колонках).
+const DISPLAY_NAMES: Record<Language, Record<CanonicalCol, string>> = {
+  ru: {
+    discipline: 'Дисциплина',
+    chapter: 'Глава',
+    text: 'Вопрос',
+    optionA: 'A',
+    optionB: 'B',
+    optionC: 'C',
+    optionD: 'D',
+    correctAnswer: 'Правильный ответ',
+    note: 'Примечание',
+    image: 'Изображение',
+  },
+  en: {
+    discipline: 'Discipline',
+    chapter: 'Chapter',
+    text: 'Question',
+    optionA: 'A',
+    optionB: 'B',
+    optionC: 'C',
+    optionD: 'D',
+    correctAnswer: 'Correct answer',
+    note: 'Note',
+    image: 'Image',
+  },
+};
+
+// Принимаемые заголовки каждой колонки — на обоих языках.
+const ACCEPTED: Record<CanonicalCol, readonly string[]> = {
+  discipline: ['Дисциплина', 'Discipline'],
+  chapter: ['Глава', 'Chapter'],
+  text: ['Вопрос', 'Question'],
+  optionA: ['A'],
+  optionB: ['B'],
+  optionC: ['C'],
+  optionD: ['D'],
+  correctAnswer: ['Правильный ответ', 'Correct answer'],
+  note: ['Примечание', 'Note'],
+  image: ['Изображение', 'Image'],
+};
+
+const REQUIRED_COLS: CanonicalCol[] = [
+  'discipline',
+  'chapter',
+  'text',
+  'optionA',
+  'optionB',
+  'optionC',
+  'optionD',
+  'correctAnswer',
+];
 
 export interface SkippedRow {
   row: number;
@@ -40,15 +92,29 @@ function cellToString(value: unknown): string {
   return String(value).trim();
 }
 
-export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
+export function parseQuestionsSheet(
+  rows: unknown[][],
+  lang: Language = 'ru',
+): ParsedQuestions {
   const header = (rows[0] ?? []).map(cellToString);
-  const missing = REQUIRED_HEADER.filter((col) => !header.includes(col));
+  const findCol = (col: CanonicalCol) => {
+    for (const name of ACCEPTED[col]) {
+      const i = header.indexOf(name);
+      if (i !== -1) return i;
+    }
+    return -1;
+  };
+  const missing = REQUIRED_COLS.filter((c) => findCol(c) === -1).map(
+    (c) => DISPLAY_NAMES[lang][c],
+  );
   if (missing.length > 0) {
-    throw new Error(`Отсутствуют колонки: ${missing.join(', ')}`);
+    throw new Error(
+      mt(lang, 'xlsx.missingColumns', { cols: missing.join(', ') }),
+    );
   }
-  const idx = REQUIRED_HEADER.map((col) => header.indexOf(col));
-  const noteIdx = header.indexOf('Примечание');
-  const imageIdx = header.indexOf('Изображение');
+  const col = Object.fromEntries(
+    (Object.keys(ACCEPTED) as CanonicalCol[]).map((c) => [c, findCol(c)]),
+  ) as Record<CanonicalCol, number>;
 
   const valid: ParsedQuestion[] = [];
   const skipped: SkippedRow[] = [];
@@ -56,16 +122,18 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
   for (let i = 1; i < rows.length; i++) {
     const rowNumber = i + 1;
     const cells = rows[i] ?? [];
-    const discipline = cellToString(cells[idx[0]]);
-    const chapter = cellToString(cells[idx[1]]);
-    const text = cellToString(cells[idx[2]]);
-    const optionA = cellToString(cells[idx[3]]);
-    const optionB = cellToString(cells[idx[4]]);
-    const optionC = cellToString(cells[idx[5]]);
-    const optionD = cellToString(cells[idx[6]]);
-    const answerRaw = cellToString(cells[idx[7]]);
-    const note = noteIdx === -1 ? '' : cellToString(cells[noteIdx]);
-    const image = imageIdx === -1 ? '' : cellToString(cells[imageIdx]);
+    const get = (c: CanonicalCol) =>
+      col[c] === -1 ? '' : cellToString(cells[col[c]]);
+    const discipline = get('discipline');
+    const chapter = get('chapter');
+    const text = get('text');
+    const optionA = get('optionA');
+    const optionB = get('optionB');
+    const optionC = get('optionC');
+    const optionD = get('optionD');
+    const answerRaw = get('correctAnswer');
+    const note = get('note');
+    const image = get('image');
 
     const empty = [
       discipline,
@@ -86,8 +154,8 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
 
     if (empty || badAnswer) {
       const reason = badAnswer
-        ? '«Правильный ответ» должен быть целым числом 1–4'
-        : 'Есть пустые поля';
+        ? mt(lang, 'xlsx.q.skipAnswer')
+        : mt(lang, 'xlsx.q.skipEmpty');
       skipped.push({ row: rowNumber, reason });
       continue;
     }
@@ -110,10 +178,11 @@ export function parseQuestionsSheet(rows: unknown[][]): ParsedQuestions {
   return { valid, skipped };
 }
 
-/** Записывает вопросы в xlsx в формате шаблона (QUESTIONS_HEADER). */
+/** Записывает вопросы в xlsx в формате шаблона текущего языка. */
 export async function writeQuestionsSheet(
   path: string,
   rows: QuestionInput[],
+  lang: Language = 'ru',
 ): Promise<void> {
   const data = rows.map((q) => [
     q.discipline,
@@ -127,5 +196,5 @@ export async function writeQuestionsSheet(
     q.note ?? '',
     q.image ?? '',
   ]);
-  await writeXlsxFile([[...QUESTIONS_HEADER], ...data]).toFile(path);
+  await writeXlsxFile([[...QUESTION_XLSX_HEADERS[lang]], ...data]).toFile(path);
 }

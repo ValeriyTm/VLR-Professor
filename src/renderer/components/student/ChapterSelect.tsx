@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -18,28 +19,29 @@ export default function ChapterSelect({
   onSelect: (chapter: string) => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   const [chapters, setChapters] = useState<string[]>([]);
 
   useEffect(() => {
     window.api.db.questions
       .chapters(discipline)
       .then(setChapters)
-      .catch(() => toast.error('Не удалось загрузить главы'));
+      .catch(() => toast.error(t('chapterSelect.loadError')));
   }, [discipline]);
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-6">
       <Card className="w-full max-w-lg">
         <CardHeader>
-          <CardTitle>Практика — выбор главы</CardTitle>
+          <CardTitle>{t('chapterSelect.title')}</CardTitle>
           <CardDescription>
-            {discipline} · Тест включает все вопросы выбранной главы
+            {t('chapterSelect.desc', { discipline })}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {chapters.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              В этой дисциплине нет глав — обратитесь к преподавателю
+              {t('chapterSelect.empty')}
             </p>
           )}
           {chapters.map((c) => (
@@ -55,7 +57,7 @@ export default function ChapterSelect({
         </CardContent>
       </Card>
       <Button variant="ghost" onClick={onBack}>
-        ← Назад
+        {t('common.back')}
       </Button>
     </div>
   );

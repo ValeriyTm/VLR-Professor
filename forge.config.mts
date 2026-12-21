@@ -43,6 +43,9 @@ const config: ForgeConfig = {
       runAfterFinish: true,
       artifactName: '${productName}-${version} Setup.${ext}',
       include: 'build/installer.nsh',
+      // Двуязычный установщик: MUI-страницы выбирают язык по локали Windows;
+      // пользовательские страницы — через VLR_DetectLang в installer.nsh.
+      installerLanguages: ['ru_RU', 'en_US'],
       installerIcon: 'build/icon.ico',
       uninstallerIcon: 'build/icon.ico',
       installerSidebar: 'build/installerSidebar.bmp',

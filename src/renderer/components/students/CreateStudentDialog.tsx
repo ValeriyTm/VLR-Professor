@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/renderer/components/ui/button';
 import {
@@ -29,6 +30,7 @@ export default function CreateStudentDialog({
   onOpenChange: (open: boolean) => void;
   onCreated: () => void;
 }) {
+  const { t } = useTranslation();
   const [form, setForm] = useState(emptyForm);
   const [groups, setGroups] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -48,17 +50,17 @@ export default function CreateStudentDialog({
   ) => setForm((f) => ({ ...f, [key]: value }));
 
   const missingField = (): string | null => {
-    if (form.surname.trim() === '') return 'Фамилия';
-    if (form.name.trim() === '') return 'Имя';
-    if (form.patronymic.trim() === '') return 'Отчество';
-    if (form.groupName.trim() === '') return 'Группа';
+    if (form.surname.trim() === '') return t('createStudent.surname');
+    if (form.name.trim() === '') return t('createStudent.name');
+    if (form.patronymic.trim() === '') return t('createStudent.patronymic');
+    if (form.groupName.trim() === '') return t('createStudent.group');
     return null;
   };
 
   const submit = async () => {
     const missing = missingField();
     if (missing) {
-      toast.error(`Заполните поле «${missing}»`);
+      toast.error(t('createStudent.fillField', { field: missing }));
       return;
     }
     setBusy(true);
@@ -71,14 +73,14 @@ export default function CreateStudentDialog({
       };
       const id = await window.api.db.students.create(input);
       if (id === null) {
-        toast.error('Студент с таким ФИО и группой уже есть');
+        toast.error(t('createStudent.duplicate'));
         return;
       }
-      toast.success('Студент создан');
+      toast.success(t('createStudent.created'));
       onOpenChange(false);
       onCreated();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка создания');
+      toast.error(e instanceof Error ? e.message : t('common.createError'));
     } finally {
       setBusy(false);
     }
@@ -88,15 +90,12 @@ export default function CreateStudentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Новый студент</DialogTitle>
-          <DialogDescription>
-            Заполните ФИО и группу. Группа может быть новой или выбранной
-            из существующих.
-          </DialogDescription>
+          <DialogTitle>{t('createStudent.title')}</DialogTitle>
+          <DialogDescription>{t('createStudent.desc')}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-3">
           <div className="flex flex-col gap-1">
-            <Label htmlFor="s-surname">Фамилия</Label>
+            <Label htmlFor="s-surname">{t('createStudent.surname')}</Label>
             <Input
               id="s-surname"
               value={form.surname}
@@ -104,7 +103,7 @@ export default function CreateStudentDialog({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="s-name">Имя</Label>
+            <Label htmlFor="s-name">{t('createStudent.name')}</Label>
             <Input
               id="s-name"
               value={form.name}
@@ -112,7 +111,9 @@ export default function CreateStudentDialog({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="s-patronymic">Отчество</Label>
+            <Label htmlFor="s-patronymic">
+              {t('createStudent.patronymic')}
+            </Label>
             <Input
               id="s-patronymic"
               value={form.patronymic}
@@ -120,7 +121,7 @@ export default function CreateStudentDialog({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="s-group">Группа</Label>
+            <Label htmlFor="s-group">{t('createStudent.group')}</Label>
             <Input
               id="s-group"
               list="s-groups"
@@ -136,10 +137,10 @@ export default function CreateStudentDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Отмена
+            {t('common.cancel')}
           </Button>
           <Button onClick={submit} disabled={busy}>
-            {busy ? 'Сохранение…' : 'Создать'}
+            {busy ? t('common.saving') : t('common.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

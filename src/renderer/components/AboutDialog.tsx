@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -15,6 +16,7 @@ export default function AboutDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation();
   const [info, setInfo] = useState<AppInfo | null>(null);
 
   useEffect(() => {
@@ -25,17 +27,17 @@ export default function AboutDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>О программе</DialogTitle>
+          <DialogTitle>{t('about.title')}</DialogTitle>
           <DialogDescription className="pt-2 text-foreground">
             <span className="block text-lg font-semibold">
               {info?.name ?? 'VLR Professor'}
             </span>
             <span className="mt-1 block text-sm">
-              Версия {info?.version ?? '—'}
+              {t('about.version', { version: info?.version ?? '—' })}
             </span>
             {info?.author?.name && (
               <span className="mt-1 block text-sm text-muted-foreground">
-                Автор: {info.author.name}
+                {t('about.author', { name: info.author.name })}
                 {info.author.email ? ` (${info.author.email})` : ''}
               </span>
             )}

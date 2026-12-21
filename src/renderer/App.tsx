@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Toaster } from 'sonner';
 import logo from '../../logo.png';
+import { setLanguage } from './i18n';
 import { Button } from './components/ui/button';
 import TeacherLogin from './screens/TeacherLogin';
 import TeacherShell from './screens/TeacherShell';
@@ -21,6 +23,7 @@ const SPLASH_MS = 1500;
 const FADE_MS = 400;
 
 export default function App() {
+  const { t } = useTranslation();
   const [screen, setScreen] = useState<Screen>('splash');
   const [student, setStudent] = useState<StudentRecord | null>(null);
   const [logoVisible, setLogoVisible] = useState(false);
@@ -29,8 +32,16 @@ export default function App() {
   useEffect(() => {
     window.api
       ?.ping()
-      .then((r) => console.log('[ipc] ping →', r))
+      ?.then((r) => console.log('[ipc] ping →', r))
       .catch((e) => console.error('[ipc] ping failed', e));
+  }, []);
+
+  // Язык интерфейса: настройка из БД ?? детект локали ОС (main).
+  useEffect(() => {
+    window.api.db.settings
+      .getLanguage()
+      .then(setLanguage)
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -79,14 +90,14 @@ export default function App() {
                 className="w-64 text-lg"
                 onClick={() => setScreen('studentLogin')}
               >
-                Студент
+                {t('menu.student')}
               </Button>
               <Button
                 variant="secondary"
                 className="w-64 text-lg"
                 onClick={() => setScreen('teacherLogin')}
               >
-                Преподаватель
+                {t('menu.teacher')}
               </Button>
             </div>
           </div>

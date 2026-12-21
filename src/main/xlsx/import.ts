@@ -1,6 +1,6 @@
 import { readSheet } from 'read-excel-file/node';
 import writeXlsxFile from 'write-excel-file/node';
-import { parseQuestionsSheet, QUESTIONS_HEADER } from './questions';
+import { parseQuestionsSheet } from './questions';
 import {
   addQuestions,
   listQuestions,
@@ -8,10 +8,9 @@ import {
   type Db,
 } from '../db/repo';
 import type { SkippedRow } from './questions';
-import {
-  copyQuestionImages,
-  removeOrphanImages,
-} from '../images';
+import type { Language } from '../../shared/i18n';
+import { QUESTION_XLSX_HEADERS, mt } from '../../shared/i18n-dicts';
+import { copyQuestionImages, removeOrphanImages } from '../images';
 
 export interface ImportQuestionsResult {
   loaded: number;
@@ -37,6 +36,8 @@ export interface ImportQuestionsOptions {
   sourceImagesDir?: string;
   /** Каталог изображений приложения (%APPDATA%/.../images). */
   imagesDir?: string;
+  /** Язык интерфейса — для сообщений и причин пропуска. */
+  lang?: Language;
 }
 
 /** Удаляет файлы-«сироты» по фактическому набору image в банке. */
@@ -55,10 +56,11 @@ export async function importQuestionsFile(
   opts: ImportQuestionsOptions = {},
 ): Promise<ImportQuestionsResponse> {
   const mode = opts.mode ?? 'replace';
+  const lang = opts.lang ?? 'ru';
   const sheet = await readSheet(path);
-  const { valid, skipped } = parseQuestionsSheet(sheet);
+  const { valid, skipped } = parseQuestionsSheet(sheet, lang);
   if (valid.length === 0) {
-    throw new Error('В файле нет валидных строк с вопросами');
+    throw new Error(mt(lang, 'xlsx.q.noValidRows'));
   }
 
   const imageNames = [
@@ -94,7 +96,10 @@ export async function importQuestionsFile(
     loaded = res.added;
     duplicates = res.duplicates;
     for (const i of res.duplicateIndexes) {
-      skipped.push({ row: valid[i].row, reason: 'дубликат' });
+      skipped.push({
+        row: valid[i].row,
+        reason: mt(lang, 'xlsx.q.skipDuplicate'),
+      });
     }
     skipped.sort((a, b) => a.row - b.row);
   } else {
@@ -110,6 +115,9 @@ export async function importQuestionsFile(
   return { loaded, skipped, missingImages, duplicates, mode };
 }
 
-export async function writeQuestionsTemplate(path: string): Promise<void> {
-  await writeXlsxFile([[...QUESTIONS_HEADER]]).toFile(path);
+export async function writeQuestionsTemplate(
+  path: string,
+  lang: Language = 'ru',
+): Promise<void> {
+  await writeXlsxFile([[...QUESTION_XLSX_HEADERS[lang]]]).toFile(path);
 }

@@ -15,6 +15,8 @@ import {
   appSettings,
 } from './schema';
 import { initDatabase } from './init';
+import type { Language } from '../../shared/i18n';
+import { mt } from '../../shared/i18n-dicts';
 
 const dbSchema = {
   questions,
@@ -225,11 +227,7 @@ export function addStudents(
   return { added, duplicates };
 }
 
-function findStudentDuplicate(
-  db: Db,
-  input: StudentInput,
-  excludeId?: number,
-) {
+function findStudentDuplicate(db: Db, input: StudentInput, excludeId?: number) {
   const conditions = [
     eq(students.groupName, input.groupName),
     eq(students.surname, input.surname),
@@ -337,19 +335,21 @@ export function setExamSettings(db: Db, input: unknown) {
   return getExamSettings(db);
 }
 
-export const gradeThresholdsSchema = z
-  .object({
-    grade5Percent: z.number().int().min(0).max(100),
-    grade4Percent: z.number().int().min(0).max(100),
-    grade3Percent: z.number().int().min(0).max(100),
-  })
-  .refine(
-    (t) =>
-      t.grade5Percent > t.grade4Percent && t.grade4Percent > t.grade3Percent,
-    {
-      message: 'Пороги должны строго убывать: 5 > 4 > 3',
-    },
-  );
+export function gradeThresholdsSchema(lang: Language = 'ru') {
+  return z
+    .object({
+      grade5Percent: z.number().int().min(0).max(100),
+      grade4Percent: z.number().int().min(0).max(100),
+      grade3Percent: z.number().int().min(0).max(100),
+    })
+    .refine(
+      (t) =>
+        t.grade5Percent > t.grade4Percent && t.grade4Percent > t.grade3Percent,
+      {
+        message: mt(lang, 'settings.thresholdsOrder'),
+      },
+    );
+}
 
 export function getGradeThresholds(db: Db) {
   return db
@@ -359,8 +359,12 @@ export function getGradeThresholds(db: Db) {
     .get();
 }
 
-export function setGradeThresholds(db: Db, input: unknown) {
-  const v = gradeThresholdsSchema.parse(input);
+export function setGradeThresholds(
+  db: Db,
+  input: unknown,
+  lang: Language = 'ru',
+) {
+  const v = gradeThresholdsSchema(lang).parse(input);
   db.update(gradeThresholds)
     .set({
       grade5Percent: v.grade5Percent,
