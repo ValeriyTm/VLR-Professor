@@ -20,6 +20,11 @@ import ChapterSelect from '@/renderer/components/student/ChapterSelect';
 import DisciplineSelect from '@/renderer/components/student/DisciplineSelect';
 import TestScreen from '@/renderer/components/student/TestScreen';
 import ResultScreen from '@/renderer/components/student/ResultScreen';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/renderer/components/ui/tooltip';
 import type {
   ExamSessionInfo,
   SessionResult,
@@ -166,25 +171,43 @@ export default function StudentShell({
           <CardDescription>{fio(student)}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <Button
-            size="lg"
-            onClick={() => {
-              setMode('practice');
-              setView('discipline');
-            }}
-          >
-            Практика
-          </Button>
-          <Button
-            size="lg"
-            variant="secondary"
-            onClick={() => {
-              setMode('exam');
-              setView('discipline');
-            }}
-          >
-            Экзамен
-          </Button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="lg"
+                className="w-full"
+                onClick={() => {
+                  setMode('practice');
+                  setView('discipline');
+                }}
+              >
+                Практика
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              В режиме практики нет ограничения по времени, а результат нигде не
+              сохраняется
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="lg"
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  setMode('exam');
+                  setView('discipline');
+                }}
+              >
+                Экзамен
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              В режиме экзамена ограниченное время, а результат сохраняется в
+              статистике
+            </TooltipContent>
+          </Tooltip>
           <Button variant="ghost" onClick={onLogout}>
             Выйти из аккаунта
           </Button>
