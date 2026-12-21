@@ -241,7 +241,9 @@ export interface AppApi {
     teacherPasswordState(): Promise<'set' | 'unset'>;
     setInitialTeacherPassword(input: {
       password: string;
-    }): Promise<'ok' | 'invalid'>;
+    }): Promise<
+      { status: 'ok'; masterPassword: string } | { status: 'invalid' }
+    >;
     changeTeacherPassword(input: {
       current: string;
       next: string;

@@ -174,9 +174,10 @@ describe('registerIpcHandlers', () => {
     expect(await Promise.resolve(state(null))).toBe('unset');
 
     const setInitial = handlers.get('auth:setInitialTeacherPassword')!;
-    expect(
-      await Promise.resolve(setInitial(null, { password: 'newpass1' })),
-    ).toBe('ok');
+    const res = await Promise.resolve(
+      setInitial(null, { password: 'newpass1' }),
+    );
+    expect(res).toMatchObject({ status: 'ok' });
     expect(await Promise.resolve(state(null))).toBe('set');
   });
 
@@ -184,12 +185,12 @@ describe('registerIpcHandlers', () => {
     const { ipc, handlers } = createFakeIpc();
     registerIpcHandlers(ipc, { db, env: {} });
     const setInitial = handlers.get('auth:setInitialTeacherPassword')!;
-    expect(await Promise.resolve(setInitial(null, { password: 'ab' }))).toBe(
-      'invalid',
+    expect(await Promise.resolve(setInitial(null, { password: 'ab' }))).toEqual(
+      { status: 'invalid' },
     );
     expect(
       await Promise.resolve(setInitial(null, { password: 'x'.repeat(21) })),
-    ).toBe('invalid');
+    ).toEqual({ status: 'invalid' });
     const state = handlers.get('auth:teacherPasswordState')!;
     expect(await Promise.resolve(state(null))).toBe('unset');
   });

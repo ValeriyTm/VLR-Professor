@@ -2,6 +2,14 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/renderer/components/ui/button';
 import { Input } from '@/renderer/components/ui/input';
 import { Label } from '@/renderer/components/ui/label';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/renderer/components/ui/dialog';
 import { toast } from 'sonner';
 import logo from '../../../logo.png';
 
@@ -19,6 +27,8 @@ export default function TeacherLogin({
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [masterPassword, setMasterPassword] = useState<string | null>(null);
+  const [okCountdown, setOkCountdown] = useState(0);
 
   useEffect(() => {
     void window.api?.auth
@@ -26,6 +36,12 @@ export default function TeacherLogin({
       .then((s) => setMode(s === 'unset' ? 'setup' : 'login'))
       .catch(() => setMode('login'));
   }, []);
+
+  useEffect(() => {
+    if (masterPassword === null || okCountdown <= 0) return;
+    const t = setTimeout(() => setOkCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [masterPassword, okCountdown]);
 
   const submitLogin = async () => {
     if (busy || !password) return;
@@ -56,9 +72,10 @@ export default function TeacherLogin({
       const res = await window.api.auth.setInitialTeacherPassword({
         password,
       });
-      if (res === 'ok') {
+      if (res.status === 'ok') {
         toast.success('Пароль установлен');
-        setMode('login');
+        setMasterPassword(res.masterPassword);
+        setOkCountdown(10);
         setPassword('');
         setConfirm('');
       } else {
@@ -149,6 +166,43 @@ export default function TeacherLogin({
           </div>
         </>
       )}
+
+      <Dialog
+        open={masterPassword !== null}
+        onOpenChange={(o) => {
+          if (!o && okCountdown <= 0) {
+            setMasterPassword(null);
+            setMode('login');
+          }
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Мастер-пароль</DialogTitle>
+            <DialogDescription>
+              Вы сейчас задали пароль, которым будете всегда пользоваться
+              для входа. Для вас был также сгенерирован резервный пароль,
+              по которому также можно будет войти в систему. Этот пароль
+              нельзя изменить и вам следует записать его, т.к. он больше
+              никогда не будет показан.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="rounded-md border border-border bg-muted px-4 py-3 text-center font-mono text-xl tracking-widest select-all">
+            {masterPassword}
+          </div>
+          <DialogFooter>
+            <Button
+              disabled={okCountdown > 0}
+              onClick={() => {
+                setMasterPassword(null);
+                setMode('login');
+              }}
+            >
+              {okCountdown > 0 ? `ОК (${okCountdown})` : 'ОК'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

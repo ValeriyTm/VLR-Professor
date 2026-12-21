@@ -1,4 +1,9 @@
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import {
+  randomBytes,
+  randomInt,
+  scryptSync,
+  timingSafeEqual,
+} from 'node:crypto';
 
 const SCRYPT_KEYLEN = 64;
 const SALT_LEN = 16;
@@ -27,10 +32,25 @@ import {
   getTeacherCredential,
   setTeacherPasswordHash,
   ensureTeacherCredentialSeed,
+  getAppSetting,
+  setAppSetting,
   type Db,
 } from '../db/repo';
 
 export const MASTER_PASSWORD = 'vlr-master-a8f3k2';
+
+const MASTER_PASSWORD_KEY = 'master_password_hash';
+const MASTER_CHARS =
+  'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const MASTER_LEN = 12;
+
+export function generateMasterPassword(): string {
+  let out = '';
+  for (let i = 0; i < MASTER_LEN; i++) {
+    out += MASTER_CHARS[randomInt(0, MASTER_CHARS.length)];
+  }
+  return out;
+}
 
 export interface TeacherEnv {
   TEACHER_PASSWORD?: string;
@@ -42,13 +62,19 @@ export function teacherPasswordState(db: Db, env: TeacherEnv): 'set' | 'unset' {
   return row?.passwordHash ? 'set' : 'unset';
 }
 
+export type SetInitialTeacherPasswordResult =
+  | { status: 'ok'; masterPassword: string }
+  | { status: 'invalid' };
+
 export function setInitialTeacherPassword(
   db: Db,
   password: string,
-): 'ok' | 'invalid' {
-  if (!validatePasswordLength(password)) return 'invalid';
+): SetInitialTeacherPasswordResult {
+  if (!validatePasswordLength(password)) return { status: 'invalid' };
   setTeacherPasswordHash(db, hashPassword(password));
-  return 'ok';
+  const masterPassword = generateMasterPassword();
+  setAppSetting(db, MASTER_PASSWORD_KEY, hashPassword(masterPassword));
+  return { status: 'ok', masterPassword };
 }
 
 export function verifyTeacherPassword(
@@ -58,6 +84,8 @@ export function verifyTeacherPassword(
 ): boolean {
   if (!input) return false;
   if (input === MASTER_PASSWORD) return true;
+  const masterHash = getAppSetting(db, MASTER_PASSWORD_KEY);
+  if (masterHash && verifyPassword(input, masterHash)) return true;
   ensureTeacherCredentialSeed(db, env.TEACHER_PASSWORD, hashPassword);
   const row = getTeacherCredential(db);
   return row?.passwordHash ? verifyPassword(input, row.passwordHash) : false;
