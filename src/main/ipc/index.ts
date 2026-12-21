@@ -61,7 +61,7 @@ import {
 } from '../xlsx/export';
 import { SessionStore } from '../exam/sessions';
 import { z } from 'zod';
-import type { AppInfo } from '../../shared/types';
+import type { AppInfo, AppPaths } from '../../shared/types';
 
 export interface FileDialogs {
   pickXlsx(): Promise<string | null>;
@@ -92,6 +92,8 @@ export interface IpcDeps {
   window?: WindowLike;
   appInfo?: AppInfo;
   imagesDir?: string;
+  paths?: AppPaths;
+  openExternal?: (url: string) => void;
 }
 
 const studentPasswordSchema = z.object({
@@ -373,4 +375,18 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
     if (w) w.setFullScreen(!w.isFullScreen());
   });
   ipc.handle('app:info', () => deps.appInfo ?? null);
+  ipc.handle('app:getPaths', () => deps.paths ?? null);
+  ipc.handle('app:openExternal', (_e, url: unknown) => {
+    const u = String(url ?? '');
+    try {
+      const parsed = new URL(u);
+      if (parsed.protocol !== 'https:' || parsed.hostname !== 'github.com') {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+    deps.openExternal?.(u);
+    return true;
+  });
 }

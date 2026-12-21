@@ -5,6 +5,7 @@ import {
   dialog,
   protocol,
   net,
+  shell,
 } from 'electron';
 import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
@@ -149,6 +150,12 @@ app.whenReady().then(() => {
     examStore,
     appInfo,
     imagesDir: appImagesDir,
+    paths: {
+      userDataPath: app.getPath('userData'),
+      dbPath: path.join(app.getPath('userData'), 'vlr-professor.db'),
+      imagesPath: appImagesDir,
+    },
+    openExternal: (url) => void shell.openExternal(url),
     window: {
       minimize: () => mainWindow?.minimize(),
       maximize: () => mainWindow?.maximize(),

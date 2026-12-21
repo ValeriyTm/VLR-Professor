@@ -154,6 +154,12 @@ export interface WindowState {
   fullscreen: boolean;
 }
 
+export interface AppPaths {
+  userDataPath: string;
+  dbPath: string;
+  imagesPath: string;
+}
+
 export interface AppApi {
   ping(): Promise<string>;
 
@@ -164,6 +170,8 @@ export interface AppApi {
     reload(): Promise<void>;
     toggleFullscreen(): Promise<void>;
     appInfo(): Promise<AppInfo>;
+    getPaths(): Promise<AppPaths | null>;
+    openExternal(url: string): Promise<boolean>;
     onStateChange(cb: (state: WindowState) => void): () => void;
   };
 

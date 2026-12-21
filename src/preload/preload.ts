@@ -11,6 +11,8 @@ const api: AppApi = {
     reload: () => ipcRenderer.invoke('window:reload'),
     toggleFullscreen: () => ipcRenderer.invoke('window:toggleFullscreen'),
     appInfo: () => ipcRenderer.invoke('app:info'),
+    getPaths: () => ipcRenderer.invoke('app:getPaths'),
+    openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
     onStateChange: (cb) => {
       const listener = (_e: unknown, state: unknown) => cb(state as never);
       ipcRenderer.on('window:state', listener);

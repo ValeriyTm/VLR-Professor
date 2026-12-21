@@ -828,4 +828,58 @@ describe('window controls IPC', () => {
     await Promise.resolve(handlers.get('window:minimize')!(null));
     await Promise.resolve(handlers.get('window:close')!(null));
   });
+
+  it('app:getPaths возвращает пути или null', async () => {
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, { db, env: {} });
+    expect(await Promise.resolve(handlers.get('app:getPaths')!(null))).toBe(
+      null,
+    );
+
+    const { ipc: ipc2, handlers: h2 } = createFakeIpc();
+    registerIpcHandlers(ipc2, {
+      db,
+      env: {},
+      paths: {
+        userDataPath: '/ud',
+        dbPath: '/ud/vlr-professor.db',
+        imagesPath: '/ud/images',
+      },
+    });
+    expect(await Promise.resolve(h2.get('app:getPaths')!(null))).toEqual({
+      userDataPath: '/ud',
+      dbPath: '/ud/vlr-professor.db',
+      imagesPath: '/ud/images',
+    });
+  });
+
+  it('app:openExternal пропускает только https github.com', async () => {
+    const opened: string[] = [];
+    const { ipc, handlers } = createFakeIpc();
+    registerIpcHandlers(ipc, {
+      db,
+      env: {},
+      openExternal: (u) => opened.push(u),
+    });
+    const h = handlers.get('app:openExternal')!;
+    expect(
+      await Promise.resolve(
+        h(null, 'https://github.com/ValeriyTm/VLR-Professor/releases'),
+      ),
+    ).toBe(true);
+    expect(opened).toEqual([
+      'https://github.com/ValeriyTm/VLR-Professor/releases',
+    ]);
+    for (const bad of [
+      'http://github.com/x',
+      'https://evil.com/x',
+      'https://github.com.evil.com/x',
+      'file:///c:/x',
+      'notaurl',
+      '',
+    ]) {
+      expect(await Promise.resolve(h(null, bad))).toBe(false);
+    }
+    expect(opened).toHaveLength(1);
+  });
 });

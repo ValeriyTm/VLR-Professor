@@ -11,6 +11,7 @@ import QuestionsBank from '@/renderer/components/question-bank/QuestionsBank';
 import ChangePasswordDialog from '@/renderer/components/teacher/ChangePasswordDialog';
 import ExamParamsPanel from '@/renderer/components/exam-params/ExamParamsPanel';
 import UniversityPanel from '@/renderer/components/teacher/UniversityPanel';
+import TechInfoPanel from '@/renderer/components/teacher/TechInfoPanel';
 
 export default function TeacherShell({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState('questions');
@@ -39,6 +40,7 @@ export default function TeacherShell({ onLogout }: { onLogout: () => void }) {
           <TabsTrigger value="questions">Банк вопросов</TabsTrigger>
           <TabsTrigger value="exam">Экзамен: параметры</TabsTrigger>
           <TabsTrigger value="university">Университет</TabsTrigger>
+          <TabsTrigger value="tech">Техническая информация</TabsTrigger>
         </TabsList>
         <TabsContent value="students" className="flex-1 overflow-auto pt-6">
           <StudentsPanel />
@@ -51,6 +53,9 @@ export default function TeacherShell({ onLogout }: { onLogout: () => void }) {
         </TabsContent>
         <TabsContent value="university" className="pt-6">
           <UniversityPanel />
+        </TabsContent>
+        <TabsContent value="tech" className="pt-6">
+          <TechInfoPanel />
         </TabsContent>
       </Tabs>
       <ChangePasswordDialog open={pwOpen} onOpenChange={setPwOpen} />
