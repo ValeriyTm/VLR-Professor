@@ -55,6 +55,12 @@ practice mode (select a subject and chapter; no timer, no result recording)
 and exam mode (randomized questions from a subject, timer, full-screen
 mode, and anti-cheating measures). View your final score on the results screen. - **General**: Russian and English interface (selectable in the settings; defaults to the Windows system language); XLSX templates and exports are generated in the currently selected language, while the import function accepts headers in either language; fully offline operation — no internet connection required.
 
+### Mock Data
+
+The `fixtures` folder contains sample files for import:
+- `students.xlsx` – a list of students
+- `questions.xlsx` – a question bank
+
 ## For Developers
 
 ### Project Description
