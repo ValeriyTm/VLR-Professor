@@ -425,28 +425,6 @@ export function setTeacherPasswordHash(db: Db, hash: string): void {
     .run();
 }
 
-export function ensureTeacherCredentialSeed(
-  db: Db,
-  envTeacherPassword: string | undefined,
-  hashFn: (pw: string) => string,
-): void {
-  const row = getTeacherCredential(db);
-  if (row?.passwordHash) return;
-  if (!envTeacherPassword) {
-    if (!row) {
-      db.insert(teacherCredentials)
-        .values({
-          id: 1,
-          passwordHash: null,
-          updatedAt: new Date().toISOString(),
-        })
-        .run();
-    }
-    return;
-  }
-  setTeacherPasswordHash(db, hashFn(envTeacherPassword));
-}
-
 // ---------- exam results ----------
 
 export const examResultInputSchema = z.object({

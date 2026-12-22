@@ -11,7 +11,6 @@ import path from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import started from 'electron-squirrel-startup';
-import { envFilePath, loadEnvFile } from './env';
 import { registerIpcHandlers } from './ipc';
 import { createDb } from './db/repo';
 import { SessionStore } from './exam/sessions';
@@ -31,13 +30,6 @@ if (started) {
   app.quit();
 }
 
-const env = loadEnvFile(
-  envFilePath({
-    isPackaged: app.isPackaged,
-    appPath: app.getAppPath(),
-    userDataPath: app.getPath('userData'),
-  }),
-);
 const db = createDb(path.join(app.getPath('userData'), 'vlr-professor.db'));
 const examStore = new SessionStore(db);
 const appImagesDir = imagesDir(app.getPath('userData'));
@@ -155,7 +147,6 @@ app.whenReady().then(() => {
 
   registerIpcHandlers(ipcMain, {
     db,
-    env,
     examStore,
     appInfo,
     imagesDir: appImagesDir,

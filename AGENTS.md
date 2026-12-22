@@ -30,7 +30,8 @@
 - Electron Forge + Vite + TypeScript, React, Tailwind CSS, shadcn/ui, sonner
 - better-sqlite3 + Drizzle ORM (БД в `%APPDATA%/VlrProfessor/`)
 - Zod, `read-excel-file/node` + `write-excel-file/node`
-- Пароли: scrypt (`node:crypto`); `.env`: `TEACHER_PASSWORD`, `MASTER_PASSWORD`
+- Пароли: scrypt (`node:crypto`); все настройки (включая пароли)
+  хранятся в БД — `.env` не используется
 - Тесты: Vitest (логика) + Playwright (точечные E2E)
 - UI: чёрный фон, белый текст, акценты пурпурный/бирюзовый; `logo.png` в корне
 
@@ -47,6 +48,6 @@
 - Требования не дублировать: источник — `docs/requirements.md`,
   рабочие дельты — в `openspec/changes/<slug>/specs/`
 - Коммит после каждого archive и на контрольных точках
-- Не коммитить `.env`, `node_modules`, `dist`, `*.db`
+- Не коммитить `node_modules`, `dist`, `*.db`, `.env` (наследие)
 - UI: только токены из `docs/design-system.md` (без hex/raw-палитр);
   декомпозиция — `components/ui` (shadcn), `components/`, `screens/`

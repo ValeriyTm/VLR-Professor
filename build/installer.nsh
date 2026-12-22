@@ -3,8 +3,9 @@
 ; поэтому весь код, использующий MUI/nsDialogs-макросы, определяется
 ; внутри custom*-макросов (они разворачиваются после подключения MUI2).
 
-; Удаляет только файлы данных приложения (БД, .env и изображения),
-; не трогая сам каталог.
+; Удаляет только файлы данных приложения (БД и изображения),
+; не трогая сам каталог. .env удаляется тоже — на случай,
+; если файл остался от старых версий приложения.
 !macro VLR_DeleteUserData
   Delete "$APPDATA\VLR Professor\vlr-professor.db"
   Delete "$APPDATA\VLR Professor\vlr-professor.db-wal"
@@ -69,7 +70,7 @@ Var VLR_Lang
         Pop $VLR_ShortcutCheckbox
         SendMessage $VLR_ShortcutCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
 
-        ${NSD_CreateCheckbox} 0 62u 100% 12u "Delete data from previous installation (database, results, images, .env)"
+        ${NSD_CreateCheckbox} 0 62u 100% 12u "Delete data from previous installation (database, results, images)"
         Pop $VLR_WipeCheckbox
         SendMessage $VLR_WipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
 
@@ -83,7 +84,7 @@ Var VLR_Lang
         Pop $VLR_ShortcutCheckbox
         SendMessage $VLR_ShortcutCheckbox ${BM_SETCHECK} ${BST_CHECKED} 0
 
-        ${NSD_CreateCheckbox} 0 62u 100% 12u "Удалить данные предыдущей установки (база, результаты, изображения, .env)"
+        ${NSD_CreateCheckbox} 0 62u 100% 12u "Удалить данные предыдущей установки (база, результаты, изображения)"
         Pop $VLR_WipeCheckbox
         SendMessage $VLR_WipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
 
@@ -149,14 +150,14 @@ Var VLR_Lang
       ${EndIf}
 
       ${If} $VLR_Lang == "en"
-        ${NSD_CreateLabel} 0 0 100% 42u "The application will be uninstalled. Data (question bank, students, test results, images and the .env file) is stored separately in your user profile.$\r$\n$\r$\nIf you check the option below, this data will also be permanently deleted."
+        ${NSD_CreateLabel} 0 0 100% 42u "The application will be uninstalled. Data (question bank, students, test results and images) is stored separately in your user profile.$\r$\n$\r$\nIf you check the option below, this data will also be permanently deleted."
         Pop $R1
 
         ${NSD_CreateCheckbox} 0 56u 100% 12u "Delete application data"
         Pop $VLR_UnWipeCheckbox
         SendMessage $VLR_UnWipeCheckbox ${BM_SETCHECK} ${BST_UNCHECKED} 0
       ${Else}
-        ${NSD_CreateLabel} 0 0 100% 42u "Приложение будет удалено. Данные (база вопросов, студентов, результаты тестов, изображения и файл .env) хранятся отдельно в профиле пользователя.$\r$\n$\r$\nЕсли отметить опцию ниже, эти данные также будут удалены безвозвратно."
+        ${NSD_CreateLabel} 0 0 100% 42u "Приложение будет удалено. Данные (база вопросов, студентов, результаты тестов и изображения) хранятся отдельно в профиле пользователя.$\r$\n$\r$\nЕсли отметить опцию ниже, эти данные также будут удалены безвозвратно."
         Pop $R1
 
         ${NSD_CreateCheckbox} 0 56u 100% 12u "Удалить данные приложения"

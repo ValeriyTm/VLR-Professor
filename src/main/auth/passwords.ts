@@ -31,7 +31,6 @@ export function validatePasswordLength(password: string): boolean {
 import {
   getTeacherCredential,
   setTeacherPasswordHash,
-  ensureTeacherCredentialSeed,
   getAppSetting,
   setAppSetting,
   type Db,
@@ -52,12 +51,7 @@ export function generateMasterPassword(): string {
   return out;
 }
 
-export interface TeacherEnv {
-  TEACHER_PASSWORD?: string;
-}
-
-export function teacherPasswordState(db: Db, env: TeacherEnv): 'set' | 'unset' {
-  ensureTeacherCredentialSeed(db, env.TEACHER_PASSWORD, hashPassword);
+export function teacherPasswordState(db: Db): 'set' | 'unset' {
   const row = getTeacherCredential(db);
   return row?.passwordHash ? 'set' : 'unset';
 }
@@ -77,16 +71,11 @@ export function setInitialTeacherPassword(
   return { status: 'ok', masterPassword };
 }
 
-export function verifyTeacherPassword(
-  db: Db,
-  env: TeacherEnv,
-  input: string,
-): boolean {
+export function verifyTeacherPassword(db: Db, input: string): boolean {
   if (!input) return false;
   if (input === MASTER_PASSWORD) return true;
   const masterHash = getAppSetting(db, MASTER_PASSWORD_KEY);
   if (masterHash && verifyPassword(input, masterHash)) return true;
-  ensureTeacherCredentialSeed(db, env.TEACHER_PASSWORD, hashPassword);
   const row = getTeacherCredential(db);
   return row?.passwordHash ? verifyPassword(input, row.passwordHash) : false;
 }
@@ -97,11 +86,9 @@ export type ChangeTeacherPasswordResult =
 
 export function changeTeacherPassword(
   db: Db,
-  env: TeacherEnv,
   current: string,
   next: string,
 ): ChangeTeacherPasswordResult {
-  ensureTeacherCredentialSeed(db, env.TEACHER_PASSWORD, hashPassword);
   const row = getTeacherCredential(db);
   const stored = row?.passwordHash;
   if (!stored || !verifyPassword(current, stored)) {

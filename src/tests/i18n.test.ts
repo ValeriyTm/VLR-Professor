@@ -103,7 +103,7 @@ describe('main i18n', () => {
 
   it('IPC getLanguage/setLanguage: детект, сохранение, валидация', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {}, systemLocale: 'en-US' });
+    registerIpcHandlers(ipc, { db, systemLocale: 'en-US' });
 
     const get = handlers.get('db:settings:getLanguage');
     const set = handlers.get('db:settings:setLanguage');

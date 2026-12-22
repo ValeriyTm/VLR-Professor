@@ -43,13 +43,14 @@ describe('validatePasswordLength', () => {
 });
 
 describe('verifyTeacherPassword', () => {
-  const env = { TEACHER_PASSWORD: 'teach123' };
   let dir: string;
   let db: Db;
 
   beforeEach(() => {
     dir = mkdtempSync(path.join(tmpdir(), 'vlr-pw-'));
     db = createDb(path.join(dir, 'test.db'));
+    const res = setInitialTeacherPassword(db, 'teach123');
+    if (res.status !== 'ok') throw new Error('setup failed');
   });
 
   afterEach(() => {
@@ -57,19 +58,26 @@ describe('verifyTeacherPassword', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('accepts teacher password (seeded from env into DB hash)', () => {
-    expect(verifyTeacherPassword(db, env, 'teach123')).toBe(true);
+  it('accepts teacher password set at initial setup', () => {
+    expect(verifyTeacherPassword(db, 'teach123')).toBe(true);
   });
   it('accepts master password regardless', () => {
-    expect(verifyTeacherPassword(db, env, MASTER_PASSWORD)).toBe(true);
+    expect(verifyTeacherPassword(db, MASTER_PASSWORD)).toBe(true);
   });
   it('rejects wrong password', () => {
-    expect(verifyTeacherPassword(db, env, 'nope')).toBe(false);
-    expect(verifyTeacherPassword(db, env, '')).toBe(false);
+    expect(verifyTeacherPassword(db, 'nope')).toBe(false);
+    expect(verifyTeacherPassword(db, '')).toBe(false);
   });
-  it('master password works even with no env vars', () => {
-    expect(verifyTeacherPassword(db, {}, MASTER_PASSWORD)).toBe(true);
-    expect(verifyTeacherPassword(db, {}, 'x')).toBe(false);
+  it('master password works even with no password set', () => {
+    const dir2 = mkdtempSync(path.join(tmpdir(), 'vlr-pw2-'));
+    const db2 = createDb(path.join(dir2, 'test.db'));
+    try {
+      expect(verifyTeacherPassword(db2, MASTER_PASSWORD)).toBe(true);
+      expect(verifyTeacherPassword(db2, 'x')).toBe(false);
+    } finally {
+      (db2 as unknown as { $client: { close(): void } }).$client.close();
+      rmSync(dir2, { recursive: true, force: true });
+    }
   });
 });
 
@@ -109,9 +117,9 @@ describe('generated master password lifecycle', () => {
     if (res.status !== 'ok') return;
     expect(res.masterPassword).toHaveLength(12);
     // вход по мастер-паролю и обычному
-    expect(verifyTeacherPassword(db, {}, res.masterPassword)).toBe(true);
-    expect(verifyTeacherPassword(db, {}, 'teachpass')).toBe(true);
-    expect(verifyTeacherPassword(db, {}, 'wrong')).toBe(false);
+    expect(verifyTeacherPassword(db, res.masterPassword)).toBe(true);
+    expect(verifyTeacherPassword(db, 'teachpass')).toBe(true);
+    expect(verifyTeacherPassword(db, 'wrong')).toBe(false);
     // в БД хранится только хэш, не открытый пароль
     const stored = getAppSetting(db, 'master_password_hash');
     expect(stored).not.toBe(res.masterPassword);
@@ -121,10 +129,10 @@ describe('generated master password lifecycle', () => {
   it('survives teacher password change', () => {
     const res = setInitialTeacherPassword(db, 'teachpass');
     if (res.status !== 'ok') throw new Error('setup failed');
-    changeTeacherPassword(db, {}, 'teachpass', 'newpass99');
-    expect(verifyTeacherPassword(db, {}, res.masterPassword)).toBe(true);
-    expect(verifyTeacherPassword(db, {}, 'teachpass')).toBe(false);
-    expect(verifyTeacherPassword(db, {}, 'newpass99')).toBe(true);
+    changeTeacherPassword(db, 'teachpass', 'newpass99');
+    expect(verifyTeacherPassword(db, res.masterPassword)).toBe(true);
+    expect(verifyTeacherPassword(db, 'teachpass')).toBe(false);
+    expect(verifyTeacherPassword(db, 'newpass99')).toBe(true);
   });
 
   it('stores master hash at setup', () => {

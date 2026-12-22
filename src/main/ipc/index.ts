@@ -86,7 +86,6 @@ export interface WindowLike {
 
 export interface IpcDeps {
   db: Db;
-  env: { TEACHER_PASSWORD?: string };
   files?: FileDialogs;
   examStore?: SessionStore;
   window?: WindowLike;
@@ -136,7 +135,7 @@ const examSessionIdSchema = z.object({
 });
 
 export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
-  const { db, env } = deps;
+  const { db } = deps;
   const examStore = deps.examStore ?? new SessionStore(db);
 
   ipc.handle('ping', () => 'pong');
@@ -309,16 +308,16 @@ export function registerIpcHandlers(ipc: IpcMainLike, deps: IpcDeps): void {
 
   // auth
   ipc.handle('auth:verifyTeacherPassword', (_e, input: string) =>
-    verifyTeacherPassword(db, env, String(input ?? '')),
+    verifyTeacherPassword(db, String(input ?? '')),
   );
-  ipc.handle('auth:teacherPasswordState', () => teacherPasswordState(db, env));
+  ipc.handle('auth:teacherPasswordState', () => teacherPasswordState(db));
   ipc.handle('auth:setInitialTeacherPassword', (_e, payload: unknown) => {
     const { password } = z.object({ password: z.string() }).parse(payload);
     return setInitialTeacherPassword(db, password);
   });
   ipc.handle('auth:changeTeacherPassword', (_e, payload: unknown) => {
     const { current, next } = changeTeacherPasswordSchema.parse(payload);
-    return changeTeacherPassword(db, env, current, next);
+    return changeTeacherPassword(db, current, next);
   });
   ipc.handle('auth:setStudentPassword', (_e, payload: unknown) => {
     const { studentId, password } = studentPasswordSchema.parse(payload);

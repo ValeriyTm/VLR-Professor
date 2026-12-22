@@ -33,7 +33,7 @@ describe('registerIpcHandlers', () => {
 
   function setup() {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     return handlers;
   }
 
@@ -136,30 +136,28 @@ describe('registerIpcHandlers', () => {
 
   it('auth:verifyTeacherPassword works through handler', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, {
-      db,
-      env: { TEACHER_PASSWORD: 't1' },
-    });
+    registerIpcHandlers(ipc, { db });
+    const setInitial = handlers.get('auth:setInitialTeacherPassword')!;
+    await Promise.resolve(setInitial(null, { password: 'teach1' }));
     const verify = handlers.get('auth:verifyTeacherPassword')!;
-    expect(await Promise.resolve(verify(null, 't1'))).toBe(true);
+    expect(await Promise.resolve(verify(null, 'teach1'))).toBe(true);
     expect(await Promise.resolve(verify(null, MASTER_PASSWORD))).toBe(true);
     expect(await Promise.resolve(verify(null, 'bad'))).toBe(false);
   });
 
   it('auth:changeTeacherPassword через handler', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, {
-      db,
-      env: { TEACHER_PASSWORD: 't1' },
-    });
+    registerIpcHandlers(ipc, { db });
+    const setInitial = handlers.get('auth:setInitialTeacherPassword')!;
+    await Promise.resolve(setInitial(null, { password: 'teach1' }));
     const change = handlers.get('auth:changeTeacherPassword')!;
     const res = await Promise.resolve(
-      change(null, { current: 't1', next: 'newpass1' }),
+      change(null, { current: 'teach1', next: 'newpass1' }),
     );
     expect(res).toEqual({ ok: true });
     const verify = handlers.get('auth:verifyTeacherPassword')!;
     expect(await Promise.resolve(verify(null, 'newpass1'))).toBe(true);
-    expect(await Promise.resolve(verify(null, 't1'))).toBe(false);
+    expect(await Promise.resolve(verify(null, 'teach1'))).toBe(false);
     // master как текущий — отказ
     const res2 = await Promise.resolve(
       change(null, { current: MASTER_PASSWORD, next: 'other123' }),
@@ -169,7 +167,7 @@ describe('registerIpcHandlers', () => {
 
   it('auth:teacherPasswordState → unset при пустом хэше, set после установки', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const state = handlers.get('auth:teacherPasswordState')!;
     expect(await Promise.resolve(state(null))).toBe('unset');
 
@@ -183,7 +181,7 @@ describe('registerIpcHandlers', () => {
 
   it('auth:setInitialTeacherPassword отклоняет невалидную длину', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const setInitial = handlers.get('auth:setInitialTeacherPassword')!;
     expect(await Promise.resolve(setInitial(null, { password: 'ab' }))).toEqual(
       { status: 'invalid' },
@@ -199,7 +197,6 @@ describe('registerIpcHandlers', () => {
     const { ipc, handlers } = createFakeIpc();
     registerIpcHandlers(ipc, {
       db,
-      env: {},
       files: {
         pickXlsx: async () => '/tmp/file.xlsx',
         pickDirectory: async () => '/tmp/imgdir',
@@ -218,13 +215,13 @@ describe('registerIpcHandlers', () => {
     ).toBe('/tmp/out.xlsx');
     // без files deps — null
     const { ipc: ipc2, handlers: h2 } = createFakeIpc();
-    registerIpcHandlers(ipc2, { db, env: {} });
+    registerIpcHandlers(ipc2, { db });
     expect(await Promise.resolve(h2.get('files:pickXlsx')!(null))).toBeNull();
   });
 
   it('questions:importFile на реальном xlsx', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const writeXlsxFile = (await import('write-excel-file/node')).default;
     const { QUESTIONS_HEADER } = await import('../main/xlsx/questions');
     const file = path.join(dir, 'q.xlsx');
@@ -240,7 +237,7 @@ describe('registerIpcHandlers', () => {
 
   it('students:importFile добавляет и считает дубликаты', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const writeXlsxFile = (await import('write-excel-file/node')).default;
     const { STUDENTS_HEADER } = await import('../main/xlsx/students');
     const file = path.join(dir, 's.xlsx');
@@ -261,7 +258,7 @@ describe('registerIpcHandlers', () => {
 
   it('results:exportXlsx создаёт файл с колонками exam_results', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { readSheet } = await import('read-excel-file/node');
     const file = path.join(dir, 'stats.xlsx');
     await Promise.resolve(handlers.get('results:exportXlsx')!(null, file));
@@ -286,7 +283,7 @@ describe('registerIpcHandlers', () => {
 
   it('results:exportXlsx форматирует статус, дату и вопросы', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { replaceAllQuestions, addStudents, listStudents, insertExamResult } =
       await import('../main/db/repo');
     const { readSheet } = await import('read-excel-file/node');
@@ -349,7 +346,7 @@ describe('registerIpcHandlers', () => {
 
   it('results:importXlsx сливает выгрузку с дедупликацией', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { addStudents, listStudents, insertExamResult } =
       await import('../main/db/repo');
     const { listAllExamResults } = await import('../main/db/repo');
@@ -440,7 +437,7 @@ describe('registerIpcHandlers', () => {
 
   it('results:importXlsx файл старого формата без JSON-колонки', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { listAllExamResults } = await import('../main/db/repo');
     const writeXlsxFile = (await import('write-excel-file/node')).default;
 
@@ -488,7 +485,7 @@ describe('registerIpcHandlers', () => {
 
   it('results:importXlsx невалидный файл → ошибка, БД не меняется', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { listAllExamResults } = await import('../main/db/repo');
     const writeXlsxFile = (await import('write-excel-file/node')).default;
 
@@ -541,7 +538,7 @@ describe('registerIpcHandlers', () => {
 
   it('exam: create → finish сквозной сценарий с записью в БД', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { replaceAllQuestions, addStudents, setExamSettings } =
       await import('../main/db/repo');
     const { listAllExamResults, listStudents } =
@@ -614,7 +611,7 @@ describe('registerIpcHandlers', () => {
 
   it('exam:reportViolation 3 раза завершает сессию cheated', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { replaceAllQuestions, addStudents } =
       await import('../main/db/repo');
     const { listStudents, listAllExamResults } =
@@ -656,7 +653,7 @@ describe('registerIpcHandlers', () => {
 
   it('exam:createPractice и валидация входа', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { replaceAllQuestions } = await import('../main/db/repo');
     replaceAllQuestions(db, [
       {
@@ -687,7 +684,7 @@ describe('registerIpcHandlers', () => {
 
   it('exam:discard удаляет сессию без записи', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     const { replaceAllQuestions, addStudents, listStudents } =
       await import('../main/db/repo');
     const { listAllExamResults } = await import('../main/db/repo');
@@ -769,7 +766,6 @@ describe('window controls IPC', () => {
     const { ipc, handlers } = createFakeIpc();
     registerIpcHandlers(ipc, {
       db,
-      env: {},
       window: win,
       appInfo: {
         name: 'VLR Professor',
@@ -824,14 +820,14 @@ describe('window controls IPC', () => {
 
   it('window:* без window-зависимости не падают', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     await Promise.resolve(handlers.get('window:minimize')!(null));
     await Promise.resolve(handlers.get('window:close')!(null));
   });
 
   it('app:getPaths возвращает пути или null', async () => {
     const { ipc, handlers } = createFakeIpc();
-    registerIpcHandlers(ipc, { db, env: {} });
+    registerIpcHandlers(ipc, { db });
     expect(await Promise.resolve(handlers.get('app:getPaths')!(null))).toBe(
       null,
     );
@@ -839,7 +835,6 @@ describe('window controls IPC', () => {
     const { ipc: ipc2, handlers: h2 } = createFakeIpc();
     registerIpcHandlers(ipc2, {
       db,
-      env: {},
       paths: {
         userDataPath: '/ud',
         dbPath: '/ud/vlr-professor.db',
@@ -858,7 +853,6 @@ describe('window controls IPC', () => {
     const { ipc, handlers } = createFakeIpc();
     registerIpcHandlers(ipc, {
       db,
-      env: {},
       openExternal: (u) => opened.push(u),
     });
     const h = handlers.get('app:openExternal')!;
