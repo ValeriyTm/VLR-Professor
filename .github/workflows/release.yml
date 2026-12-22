@@ -37,11 +37,11 @@ jobs:
       - run: npm run icon
       - run: npm run make
 
-      - name: Convert User Guide to PDF
-        run: npx --yes md-to-pdf docs/user-guide.md
-
-      - name: Convert User Guide Eng to PDF
-        run: npx --yes md-to-pdf docs/user-guide-eng.md
+      - name: Convert User Guides to PDF
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+          PUPPETEER_EXECUTABLE_PATH: 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+        run: npx --yes md-to-pdf docs/user-guide.md docs/user-guide-eng.md
 
       - name: Publish GitHub Release
         env:
