@@ -10,7 +10,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?logo=tailwindcss&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)
 ![Zod](https://img.shields.io/badge/Zod-3E67B1)
-![Windows](https://img.shields.io/badge/Windows-10%20Pro%20x64-0078D6?logo=windows&logoColor=white)
+![Windows](https://img.shields.io/badge/Windows-10%20x64-0078D6?logo=windows&logoColor=white)
 
 ## Для пользователей
 
@@ -18,6 +18,8 @@
 помогает преподавателю проводить аттестацию студентов: загрузка
 вопросов и списка студентов из Excel (.xlsx), тесты для студентов
 («Практика» и «Экзамен»), статистика результатов.
+
+![Preview](./preview.gif)
 
 ### Установка
 
@@ -30,8 +32,6 @@
 
 Подробное руководство для преподавателей и студентов —
 в [docs/user-guide.md](docs/user-guide.md).
-
-![Preview](./preview.gif)
 
 ### Что умеет приложение
 
@@ -65,8 +65,7 @@
 Десктопное приложение на **Electron** (Electron Forge + Vite +
 React + TypeScript). Данные хранятся локально в
 `%APPDATA%\VLR Professor\` — SQLite (`vlr-professor.db`), каталог
-`images\` с изображениями вопросов. Файлы конфигурации (`.env`)
-не используются: все настройки задаются через интерфейс и живут
+`images\` с изображениями вопросов. Все настройки задаются через интерфейс и живут
 в БД.
 
 ### Особенности реализации

@@ -37,14 +37,22 @@ jobs:
       - run: npm run icon
       - run: npm run make
 
+      - name: Convert User Guide to PDF
+        run: npx --yes md-to-pdf docs/user-guide.md
+
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           tag="${GITHUB_REF_NAME}"
-          gh release create "$tag" --generate-notes --verify-tag || true
+          gh release create "$tag" \
+            --notes "**Руководство пользователя:** Открыть инструкцию" \
+            --generate-notes \
+            --verify-tag || true
           gh release upload "$tag" \
             "out/make/"*Setup.exe \
             "out/make/zip/win32/x64/"*.zip \
+            "docs/user-guide.pdf" \
             --clobber
