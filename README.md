@@ -12,6 +12,8 @@
 ![Zod](https://img.shields.io/badge/Zod-3E67B1)
 ![Windows](https://img.shields.io/badge/Windows-10%20x64-0078D6?logo=windows&logoColor=white)
 
+[README in English](docs/README_ENG.md)
+
 ## Для пользователей
 
 **VLR Professor** — десктопное приложение для Windows, которое

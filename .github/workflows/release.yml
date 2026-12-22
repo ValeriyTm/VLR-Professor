@@ -40,6 +40,8 @@ jobs:
       - name: Convert User Guide to PDF
         run: npx --yes md-to-pdf docs/user-guide.md
 
+      - name: Convert User Guide Eng to PDF
+        run: npx --yes md-to-pdf docs/user-guide-eng.md
 
       - name: Publish GitHub Release
         env:
@@ -55,4 +57,5 @@ jobs:
             "out/make/"*Setup.exe \
             "out/make/zip/win32/x64/"*.zip \
             "docs/user-guide.pdf" \
+            "docs/user-guide-eng.pdf" \
             --clobber
