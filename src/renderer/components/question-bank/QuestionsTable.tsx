@@ -295,17 +295,39 @@ export default function QuestionsTable({ refreshKey }: { refreshKey: number }) {
         <Table containerClassName="overflow-visible" className="table-fixed">
           <TableHeader>
             <TableRow>
-              {t('questionsTable.colNo')}
-              {t('questionsTable.colDiscipline')}
-              {t('questionsTable.colChapter')}
-              {t('questionsTable.colQuestion')}
-              {t('questionsTable.colNote')}
-              {t('questionsTable.colImage')}
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background"></TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background"></TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background"></TableHead>
-              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background"></TableHead>
-              {t('questionsTable.colAnswer')}
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[3%] bg-background">
+                {t('questionsTable.colNo')}
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
+                {t('questionsTable.colDiscipline')}
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
+                {t('questionsTable.colChapter')}
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words bg-background">
+                {t('questionsTable.colQuestion')}
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[8%] bg-background">
+                {t('questionsTable.colNote')}
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[8%] bg-background">
+                {t('questionsTable.colImage')}
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
+                A
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
+                B
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
+                C
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[10%] bg-background">
+                D
+              </TableHead>
+              <TableHead className="sticky top-0 h-auto whitespace-normal break-words w-[5%] bg-background">
+                {t('questionsTable.colAnswer')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
